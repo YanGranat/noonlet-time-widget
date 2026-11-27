@@ -43,7 +43,8 @@ key.properties
 credentials.json
 service-account*.json
 
-# Temporary diagnostics and editor backups
+# Local work files and editor backups
+/workspace/
 temporary_files/
 __pycache__/
 *.py[cod]
