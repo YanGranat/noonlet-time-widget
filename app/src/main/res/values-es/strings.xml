@@ -220,11 +220,15 @@
     <string name="forget">Olvidar</string>
     <string name="export_settings">Exportar ajustes</string>
     <string name="import_settings">Importar ajustes</string>
-    <string name="import_settings_message">¿Aplicar los ajustes de la aplicación y de los widgets de este archivo?</string>
+    <string name="import_settings_message">Se sustituirán las preferencias de la aplicación y los ajustes de los nuevos widgets.\n\nWidgets de reloj en el archivo: %1$d\nWidgets de reloj mundial: %2$d\n\nSe actualizarán los widgets existentes incluidos en el archivo. Las demás configuraciones estarán disponibles en «Mis widgets».</string>
     <string name="import_settings_confirm">Importar</string>
     <string name="settings_exported">Ajustes exportados</string>
     <string name="settings_file_error">No se pudo leer o guardar el archivo de ajustes.</string>
     <string name="reorder_place">Reordenar %1$s</string>
     <string name="settings_imported">Ajustes importados</string>
     <string name="widget_not_placed">No está en la pantalla de inicio</string>
+    <string name="setting_value_range">Introduce un número entero entre %1$d y %2$d.</string>
+    <string name="setting_value_step">Usa incrementos de %1$d a partir de %2$d.</string>
+    <string name="place_removed">Se ha eliminado: %1$s</string>
+    <string name="undo">Deshacer</string>
 </resources>

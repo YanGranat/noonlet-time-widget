@@ -220,11 +220,15 @@
     <string name="forget">Eliminar</string>
     <string name="export_settings">Exportar definições</string>
     <string name="import_settings">Importar definições</string>
-    <string name="import_settings_message">Aplicar as definições da aplicação e dos widgets deste ficheiro?</string>
+    <string name="import_settings_message">As preferências da aplicação e as definições dos novos widgets serão substituídas.\n\nWidgets de relógio no ficheiro: %1$d\nWidgets de hora mundial: %2$d\n\nOs widgets existentes incluídos no ficheiro serão atualizados. As outras configurações estarão disponíveis em «Os meus widgets».</string>
     <string name="import_settings_confirm">Importar</string>
     <string name="settings_exported">Definições exportadas</string>
     <string name="settings_file_error">Não foi possível ler ou guardar o ficheiro de definições.</string>
     <string name="reorder_place">Reordenar %1$s</string>
     <string name="settings_imported">Definições importadas</string>
     <string name="widget_not_placed">Não está no ecrã inicial</string>
+    <string name="setting_value_range">Introduza um número inteiro de %1$d a %2$d.</string>
+    <string name="setting_value_step">Use incrementos de %1$d a partir de %2$d.</string>
+    <string name="place_removed">Local removido: %1$s</string>
+    <string name="undo">Anular</string>
 </resources>

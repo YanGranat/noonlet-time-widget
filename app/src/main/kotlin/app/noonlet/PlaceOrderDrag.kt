@@ -8,8 +8,11 @@ import android.os.Bundle
 import android.view.DragEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import kotlin.math.abs
@@ -25,6 +28,26 @@ internal class PlaceOrderDrag(
     private var originalIndex = -1
     private var accepted = false
     private var pointerY = 0f
+    private var previousPositions: Map<View, Float>? = null
+    private var movingRow: View? = null
+    private val animatePositions = object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            list.viewTreeObserver.removeOnPreDrawListener(this)
+            val previous = previousPositions.orEmpty()
+            previousPositions = null
+            for (row in items) {
+                if (row === movingRow) { row.translationY = 0f; continue }
+                row.animate().cancel()
+                val offset = (previous[row] ?: row.y) - row.top
+                row.translationY = if (EditorMotion.enabled(list)) offset else 0f
+                if (row.translationY != 0f)
+                    row.animate().translationY(0f).setDuration(EditorMotion.DURATION)
+                        .setInterpolator(DecelerateInterpolator()).start()
+            }
+            movingRow = null
+            return true
+        }
+    }
     private val scrollStep = object : Runnable {
         override fun run() {
             if (source == null || !list.isAttachedToWindow) return
@@ -54,6 +77,14 @@ internal class PlaceOrderDrag(
             override fun onViewAttachedToWindow(view: View) = Unit
             override fun onViewDetachedFromWindow(view: View) {
                 list.removeCallbacks(scrollStep)
+                list.viewTreeObserver.removeOnPreDrawListener(animatePositions)
+                previousPositions = null
+                movingRow = null
+                for (row in items) {
+                    row.animate().cancel()
+                    row.translationY = 0f
+                    row.alpha = 1f
+                }
                 source?.alpha = 1f
                 source = null
                 accepted = false
@@ -79,7 +110,6 @@ internal class PlaceOrderDrag(
                 DragEvent.ACTION_DRAG_ENDED -> {
                     if (dragged != null) {
                         val destination = items.indexOf(dragged)
-                        dragged.alpha = 1f
                         if (!accepted || !event.result) move(dragged, originalIndex)
                         val commit = accepted && event.result && originalIndex != destination
                         val from = originalIndex
@@ -88,6 +118,7 @@ internal class PlaceOrderDrag(
                         list.removeCallbacks(scrollStep)
                         list.parent?.requestDisallowInterceptTouchEvent(false)
                         if (commit) changed(from, destination)
+                        settle(dragged)
                     }
                     true
                 }
@@ -132,6 +163,7 @@ internal class PlaceOrderDrag(
                         originalIndex = items.indexOf(row)
                         accepted = false
                         if (handle.startDragAndDrop(null, shadow, row, View.DRAG_FLAG_OPAQUE)) {
+                            row.animate().cancel()
                             row.alpha = .3f
                             pointerY = event.rawY
                             list.postOnAnimation(scrollStep)
@@ -171,6 +203,7 @@ internal class PlaceOrderDrag(
                     else -> return super.performAccessibilityAction(host, action, args)
                 }
                 if (destination !in items.indices) return false
+                move(row, destination)
                 changed(index, destination)
                 return true
             }
@@ -180,10 +213,35 @@ internal class PlaceOrderDrag(
     private fun move(row: View, destination: Int) {
         val current = items.indexOf(row)
         if (current == destination || destination !in items.indices) return
+        val focus = row.findFocus()
+        val accessibilityFocus = accessibilityFocus(row)
+        if (EditorMotion.enabled(list) && previousPositions == null) {
+            previousPositions = items.associateWith { it.y }
+            movingRow = row
+            for (item in items) item.animate().cancel()
+            list.viewTreeObserver.addOnPreDrawListener(animatePositions)
+        }
         items.removeAt(current)
         items.add(destination, row)
         list.removeView(row)
         list.addView(row, destination)
+        focus?.requestFocus()
+        accessibilityFocus?.post {
+            accessibilityFocus.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+        }
+    }
+
+    private fun accessibilityFocus(view: View): View? {
+        if (view.isAccessibilityFocused) return view
+        if (view is ViewGroup) for (index in 0 until view.childCount)
+            accessibilityFocus(view.getChildAt(index))?.let { return it }
+        return null
+    }
+
+    private fun settle(row: View) {
+        if (EditorMotion.enabled(row))
+            row.animate().alpha(1f).setDuration(EditorMotion.DURATION).start()
+        else row.alpha = 1f
     }
 
     private fun place(y: Float) {

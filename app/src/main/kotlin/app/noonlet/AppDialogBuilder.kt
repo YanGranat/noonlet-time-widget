@@ -53,6 +53,8 @@ internal class AppDialogBuilder(context: Context) :
     private var customBody: View? = null
     private var wrappedBody = false
     private var headerSeparated: Boolean? = null
+    private var stableSearchPosition = false
+    private var searchTop: Int? = null
     private val flexibleHeights = IdentityHashMap<View, Int>()
     private val owner = context as? EditorDialogOwner
 
@@ -66,6 +68,11 @@ internal class AppDialogBuilder(context: Context) :
 
     fun setHeaderSeparated(value: Boolean): AppDialogBuilder {
         headerSeparated = value
+        return this
+    }
+
+    fun setStableSearchPosition(): AppDialogBuilder {
+        stableSearchPosition = true
         return this
     }
 
@@ -366,6 +373,10 @@ internal class AppDialogBuilder(context: Context) :
         val screenHeight =
             visible.height().takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
         val width = minOf(dp(context, 400), maxOf(dp(context, 240), screenWidth - dp(context, 40)))
+        if (stableSearchPosition && customBody != null) {
+            constrainSearch(dialog, width, screenHeight)
+            return
+        }
         val listWidth = dialog.listView?.width ?: 0
         if (previous[0] == width && previous[1] == screenHeight && previous[2] == listWidth) return
         previous[0] = width
@@ -427,6 +438,37 @@ internal class AppDialogBuilder(context: Context) :
                 setHeight(flexible, maxOf(dp(context, 48), minOf(original, maxBody - otherHeight)))
             }
         }
+    }
+
+    private fun constrainSearch(dialog: AlertDialog, width: Int, screenHeight: Int) {
+        val window = requireNotNull(dialog.window)
+        val body = requireNotNull(customBody)
+        val header = window.decorView.findViewWithTag<View>("dialog-header")
+        val footerId = context.resources.getIdentifier("buttonPanel", "id", "android")
+        val footer = window.findViewById<View>(footerId)
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+        val naturalHeight = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        header?.measure(widthSpec, naturalHeight)
+        footer?.measure(widthSpec, naturalHeight)
+        val fixed = (header?.measuredHeight ?: 0) + (footer?.measuredHeight ?: 0)
+        body.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(
+            maxOf(0, screenHeight - fixed - dp(context, 32)), View.MeasureSpec.AT_MOST))
+        val preferred = searchTop ?: maxOf(dp(context, 16),
+            (screenHeight - fixed - body.measuredHeight) / 2).also { searchTop = it }
+        // Reserve room for the search field and two results above the keyboard.
+        val minimumBody = (find(body, EditText::class.java)?.measuredHeight ?: 0) + dp(context, 144)
+        val top = minOf(preferred, maxOf(dp(context, 16), screenHeight - fixed - minimumBody - dp(context, 16)))
+        val limit = maxOf(0, screenHeight - top - fixed - dp(context, 16))
+        body.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
+        setHeight(body, minOf(limit, body.measuredHeight))
+        if (window.attributes.gravity != (Gravity.TOP or Gravity.CENTER_HORIZONTAL) || window.attributes.y != top) {
+            window.attributes = window.attributes.apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                y = top
+            }
+        }
+        if (window.attributes.width != width)
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     internal class ChoiceAdapter(

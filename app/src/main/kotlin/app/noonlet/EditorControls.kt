@@ -544,8 +544,14 @@ internal class EditorControls(private val host: EditorHost) {
         heading.addView(host.ui.text(label, 15f, host.ui.palette.text), LinearLayout.LayoutParams(0, -2, 1f))
         val value = host.ui.text(valueFormatter(current), 13f, host.ui.palette.muted)
         value.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        value.gravity = Gravity.END
-        value.minWidth = host.ui.dp(40f)
+        value.minWidth = host.ui.dp(48f)
+        value.minimumHeight = host.ui.dp(32f)
+        value.setPadding(host.ui.dp(8f), host.ui.dp(4f), 0, host.ui.dp(4f))
+        value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        value.background = AppDialogBuilder.ripple(host.activity, Color.TRANSPARENT, 8, false)
+        value.isFocusable = true
+        value.tag = "slider-value:" + label
+        var selectedValue = current
         heading.addView(value)
         box.addView(heading)
         val bar = SeekBar(host.activity)
@@ -571,7 +577,9 @@ internal class EditorControls(private val host: EditorHost) {
         bar.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seek: SeekBar, progress: Int, fromUser: Boolean) {
+                    selectedValue = progress * step + minimum
                     value.text = valueFormatter(progress * step + minimum)
+                    value.contentDescription = "$label, ${value.text}"
                     if (Build.VERSION.SDK_INT >= 30) seek.stateDescription = value.text
                     if (fromUser) {
                         val selected = progress * step + minimum
@@ -587,8 +595,22 @@ internal class EditorControls(private val host: EditorHost) {
                 override fun onStopTrackingTouch(seek: SeekBar) = host.preview.finishAdjustment()
             },
         )
+        value.contentDescription = "$label, ${value.text}"
+        value.setOnClickListener {
+            SettingValueDialog.show(host.activity, label, selectedValue, minimum, maximum, step) { selected ->
+                selectedValue = selected
+                bar.progress = (selected - minimum) / step
+                value.text = valueFormatter(selected)
+                value.contentDescription = "$label, ${value.text}"
+                change(selected)
+                host.refreshSectionSummary(section)
+                reset.isEnabled = selected != defaultValue
+                reset.alpha = if (reset.isEnabled) 1f else 0.35f
+            }
+        }
         reset.setOnClickListener(
             { v ->
+                selectedValue = defaultValue
                 bar.progress = (defaultValue - minimum) / step
                 value.text = valueFormatter(defaultValue)
                 change(defaultValue)

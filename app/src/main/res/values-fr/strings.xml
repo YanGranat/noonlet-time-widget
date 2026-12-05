@@ -220,11 +220,15 @@
     <string name="forget">Oublier</string>
     <string name="export_settings">Exporter les paramètres</string>
     <string name="import_settings">Importer les paramètres</string>
-    <string name="import_settings_message">Appliquer les paramètres de l’application et des widgets de ce fichier ?</string>
+    <string name="import_settings_message">Les préférences de l’application et les réglages des nouveaux widgets seront remplacés.\n\nWidgets horloge du fichier : %1$d\nWidgets horloge mondiale : %2$d\n\nLes widgets existants inclus dans le fichier seront mis à jour. Les autres configurations seront disponibles dans « Mes widgets ».</string>
     <string name="import_settings_confirm">Importer</string>
     <string name="settings_exported">Paramètres exportés</string>
     <string name="settings_file_error">Impossible de lire ou d’enregistrer ce fichier de paramètres.</string>
     <string name="reorder_place">Réorganiser %1$s</string>
     <string name="settings_imported">Paramètres importés</string>
     <string name="widget_not_placed">Absent de l’écran d’accueil</string>
+    <string name="setting_value_range">Saisissez un nombre entier de %1$d à %2$d.</string>
+    <string name="setting_value_step">Utilisez un pas de %1$d à partir de %2$d.</string>
+    <string name="place_removed">Lieu supprimé : %1$s</string>
+    <string name="undo">Annuler</string>
 </resources>

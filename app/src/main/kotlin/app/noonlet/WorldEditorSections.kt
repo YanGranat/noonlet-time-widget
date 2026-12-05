@@ -25,7 +25,8 @@ internal class WorldEditorSections(private val host: EditorHost, private val con
             val values = host.session.settings.cities.toMutableList()
             values.add(to, values.removeAt(from))
             host.session.settings.cities = values.toTypedArray()
-            host.refreshSettingsSections(EditorSection.CITIES)
+            host.refreshSectionSummary(EditorSection.CITIES)
+            host.refreshSettingsSections()
         }
         for (index in host.session.settings.cities.indices) {
             val zone = host.session.settings.cities[index]
@@ -40,8 +41,7 @@ internal class WorldEditorSections(private val host: EditorHost, private val con
             remove.alpha = if (remove.isEnabled) 1f else .35f
             line.addView(remove, LinearLayout.LayoutParams(host.ui.dp(48f), host.ui.dp(48f)))
             remove.setOnClickListener {
-                host.session.settings.cities = host.session.settings.cities.filter { it != zone }.toTypedArray()
-                host.refreshSettingsSections(EditorSection.CITIES)
+                host.removePlace(zone)
             }
             val cityText = host.ui.vertical()
             val name = host.ui.text(CityCatalog.name(host.activity, zone, host.ui.locale()), 16f, host.ui.palette.text)

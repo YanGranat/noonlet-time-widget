@@ -15,4 +15,5 @@ internal interface EditorHost {
     fun refreshSettingsSections(vararg keys: EditorSection?)
     fun refreshSectionSummary(key: EditorSection?)
     fun resetAppearance()
+    fun removePlace(place: String)
 }

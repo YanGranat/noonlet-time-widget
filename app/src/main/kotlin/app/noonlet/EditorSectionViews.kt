@@ -33,7 +33,10 @@ internal class EditorSectionViews(
         out.putStringArrayList("expanded_world", ArrayList(expandedWorld.map { it.key }))
     }
 
-    fun clear() = sectionViews.clear()
+    fun clear() {
+        (sectionViews.values.firstOrNull()?.group?.parent as? ViewGroup)?.let(EditorMotion::finish)
+        sectionViews.clear()
+    }
     fun keys() = sectionViews.keys.toTypedArray()
     fun isExpanded(key: EditorSection) = key in if (session.world) expandedWorld else expandedClock
     fun markBuilt(key: EditorSection) { sectionViews[key]?.built = true }
@@ -90,13 +93,14 @@ internal class EditorSectionViews(
         card.visibility = if (expanded.contains(key)) View.VISIBLE else View.GONE
         heading.setOnClickListener(
             { v ->
-                val open = card.visibility != View.VISIBLE
+                val open = !expanded.contains(key)
                 if (open) expanded.add(key) else expanded.remove(key)
                 if (open && sectionViews[key]?.built == false) {
                     populatingSection = key
                     try { build(parent, key, WidgetSettings.defaults(session.world)) }
                     finally { populatingSection = null }
                 }
+                (group.parent as? ViewGroup)?.let(EditorMotion::disclose)
                 card.visibility = if (open) View.VISIBLE else View.GONE
                 arrow.setImageDrawable(
                     AppIcons.create(

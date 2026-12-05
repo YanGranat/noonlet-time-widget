@@ -220,11 +220,15 @@
     <string name="forget">Dimentica</string>
     <string name="export_settings">Esporta impostazioni</string>
     <string name="import_settings">Importa impostazioni</string>
-    <string name="import_settings_message">Applicare le impostazioni dell’app e dei widget da questo file?</string>
+    <string name="import_settings_message">Le preferenze dell’app e le impostazioni dei nuovi widget verranno sostituite.\n\nWidget orologio nel file: %1$d\nWidget ora mondiale: %2$d\n\nI widget esistenti inclusi nel file verranno aggiornati. Le altre configurazioni saranno disponibili nella sezione «I miei widget».</string>
     <string name="import_settings_confirm">Importa</string>
     <string name="settings_exported">Impostazioni esportate</string>
     <string name="settings_file_error">Impossibile leggere o salvare il file delle impostazioni.</string>
     <string name="reorder_place">Riordina %1$s</string>
     <string name="settings_imported">Impostazioni importate</string>
     <string name="widget_not_placed">Non aggiunto alla schermata Home</string>
+    <string name="setting_value_range">Inserisci un numero intero da %1$d a %2$d.</string>
+    <string name="setting_value_step">Usa incrementi di %1$d a partire da %2$d.</string>
+    <string name="place_removed">Luogo rimosso: %1$s</string>
+    <string name="undo">Ripristina</string>
 </resources>

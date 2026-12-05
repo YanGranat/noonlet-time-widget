@@ -220,11 +220,15 @@
     <string name="forget">Forget</string>
     <string name="export_settings">Export settings</string>
     <string name="import_settings">Import settings</string>
-    <string name="import_settings_message">Apply the app and widget settings from this file?</string>
+    <string name="import_settings_message">Replace application preferences and the settings for new widgets.\n\nClock widgets in file: %1$d\nWorld clock widgets in file: %2$d\n\nExisting widgets included in the file will be updated. Other configurations will be available in My widgets.</string>
     <string name="import_settings_confirm">Import</string>
     <string name="settings_exported">Settings exported</string>
     <string name="settings_file_error">Could not read or save this settings file.</string>
     <string name="reorder_place">Reorder %1$s</string>
     <string name="settings_imported">Settings imported</string>
     <string name="widget_not_placed">Not on home screen</string>
+    <string name="setting_value_range">Enter a whole number from %1$d to %2$d.</string>
+    <string name="setting_value_step">Use increments of %1$d starting at %2$d.</string>
+    <string name="place_removed">Removed: %1$s</string>
+    <string name="undo">Undo</string>
 </resources>

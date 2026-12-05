@@ -216,7 +216,7 @@ internal object WeatherLocationDialog {
             }
         body.addView(viewport, LinearLayout.LayoutParams(-1, -2))
         val dialog = AppDialogBuilder(context).setTitle(tr(R.string.weather_location))
-            .setHeaderSeparated(true).setView(body)
+            .setHeaderSeparated(true).setStableSearchPosition().setView(body)
             .setNegativeButton(tr(R.string.cancel), null).create()
         var generation = 0
         var pending: Runnable? = null

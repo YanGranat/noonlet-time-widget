@@ -21,8 +21,8 @@ android {
         applicationId = "app.noonlet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 59
-        versionName = "1.4.41"
+        versionCode = 61
+        versionName = "1.4.43"
     }
 
     signingConfigs {

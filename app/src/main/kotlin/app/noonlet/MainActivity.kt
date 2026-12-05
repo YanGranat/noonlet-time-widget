@@ -38,6 +38,9 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
     private val controls = EditorControls(this)
     private val clockSections = ClockEditorSections(this, controls)
     private val worldSections = WorldEditorSections(this, controls)
+    private val placeRemovalUndo = PlaceRemovalUndo(ui,
+        { if (::session.isInitialized && session.world) session.settings else null },
+        { refreshSettingsSections(EditorSection.CITIES) })
     private val weather = WeatherEditorSection(
         this, controls,
         rootProvider = { if (::root.isInitialized) root else null },
@@ -55,7 +58,6 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
     private var settingsErasureRevision: Long? = null
     private var settingsHadLocationPermission = false
     private var renderedImportRevision = 0L
-    private var returnToClock = false
     private val BG get() = palette.background
     private val CARD get() = palette.surface
     private val TEXT get() = palette.text
@@ -127,7 +129,6 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         settingsErasureRevision = if (state?.containsKey("settings_erasure_revision") == true)
             state.getLong("settings_erasure_revision") else null
         settingsHadLocationPermission = state?.getBoolean("settings_location_permission", false) ?: false
-        returnToClock = state?.getBoolean("return_to_clock", false) ?: false
         AppLocales.refreshLanguage(this)
         WidgetSettingsStore.delete(this, EditorPreview.PREVIEW_CLOCK, false)
         WidgetSettingsStore.delete(this, EditorPreview.PREVIEW_WORLD, true)
@@ -158,12 +159,12 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         settingsErasureRevision?.let { out.putLong("settings_erasure_revision", it) }
         out.putBoolean("settings_location_permission", settingsHadLocationPermission)
         out.putLong("rendered_import_revision", renderedImportRevision)
-        out.putBoolean("return_to_clock", returnToClock)
     }
 
     override fun onResume() {
         super.onResume()
         session.withBindings { resumeEditor() }
+        placeRemovalUndo.resume()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -174,12 +175,6 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         }
     }
 
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (!isFinishing && session.widgetId == 0 && !session.creatingNew && !pinRequest.isPending)
-            returnToClock = true
-    }
-
     private fun resumeEditor() {
         if (finishCompletedPin()) return
         val importRevision = session.preferences.importRevision()
@@ -188,12 +183,6 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
             session.reloadImportedSettings()
             preview.restoreSavedSizes()
             renderedImportRevision = importRevision
-        }
-        val tabChanged = returnToClock && session.switchTab(false, ::handleApplyResult)
-        returnToClock = false
-        if (tabChanged) {
-            dismissEditorDialogs()
-            contentScroll = null
         }
         val nextPalette = AppTheme.palette(this)
         val themeChanged = palette != nextPalette
@@ -234,7 +223,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         val phoneChanged = !phoneLocale.toLanguageTag().equals(preview.phoneLocaleTag)
         val resourcesChanged = reconcileEditorLocale(appLocaleTag, phoneChanged)
         synchronizeHomeEditor()
-        if (uiLanguageChanged(phoneLocale) || themeChanged || tabChanged || imported) {
+        if (uiLanguageChanged(phoneLocale) || themeChanged || imported) {
             dismissEditorDialogs()
             render()
         }
@@ -325,6 +314,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
     }
 
     override fun onPause() {
+        placeRemovalUndo.pause()
         stopObservingAlarm()
         weatherForeground?.close()
         weatherForeground = null
@@ -340,6 +330,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
     }
 
     override fun onDestroy() {
+        placeRemovalUndo.close()
         stopObservingAlarm()
         weatherForeground?.close()
         weatherForeground = null
@@ -435,13 +426,15 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         header.setPadding(ui.dp(20f), ui.dp(4f), ui.dp(16f), ui.dp(4f))
         val brand =
             ui.text(
-                if (session.creatingNew) ui.tr(if (session.world) R.string.new_world_clock else R.string.new_clock)
-                else if (session.widgetId > 0) ui.tr(R.string.edit_widget)
+                if (session.creatingNew && session.importedConfiguration != null) widgetEditorTitle()
+                else if (session.creatingNew) ui.tr(if (session.world) R.string.new_world_clock else R.string.new_clock)
+                else if (session.widgetId > 0) widgetEditorTitle()
                 else getString(R.string.app_name),
                 20f,
                 TEXT,
             )
         brand.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        brand.tag = "editor-title"
         brand.setPadding(0, ui.dp(8f), 0, ui.dp(8f))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         if (session.creatingNew || intent.getBooleanExtra(EditorIntents.FROM_WIDGETS, false)) {
@@ -504,6 +497,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         else {
             if (session.world) worldControls(controls) else clockControls(controls)
         }
+        var primaryAction: View? = null
         if (!missingTarget) {
             val adding =
                 session.initialConfiguration || session.creatingNew ||
@@ -517,6 +511,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
                     palette.onAccent,
                 )
             action.tag = if (adding) "action-add-widget" else "action-save-changes"
+            primaryAction = action
             action.textSize = 16f
             action.minimumHeight = ui.dp(48f)
             action.setPadding(ui.dp(12f), ui.dp(8f), ui.dp(12f), ui.dp(8f))
@@ -526,10 +521,23 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
             }
             root.addView(footer)
         }
+        placeRemovalUndo.bind(viewport, primaryAction)
         knownPlacedSignature = session.placedSignature()
         editorControlsStale = false
         preview.refresh(false)
         scroll.post({ scroll.scrollTo(0, previousScroll) })
+    }
+
+    private fun widgetEditorTitle(): String {
+        val placed = WidgetInstances.manageableIds(this, session.boundIds(session.world), session.world)
+        val token = session.importedConfiguration?.token
+        val index = if (token == null) placed.indexOf(session.widgetId) else {
+            val importedIndex = ImportedWidgetConfigurations.all(this).filter { it.world == session.world }
+                .indexOfFirst { it.token == token }
+            if (importedIndex < 0) -1 else placed.size + importedIndex
+        }
+        return if (index < 0) ui.tr(R.string.edit_widget)
+        else ui.tr(if (session.world) R.string.widget_world_number else R.string.widget_clock_number, index + 1)
     }
 
     private fun switchTab(value: Boolean) {
@@ -911,7 +919,10 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         }
         replaceSettingsSections(*keys)
         preview.refresh(false)
+        placeRemovalUndo.refresh()
     }
+
+    override fun removePlace(place: String) = placeRemovalUndo.remove(place)
 
     private fun replaceSettingsSections(vararg keys: EditorSection?) = sections.replace(*keys)
 

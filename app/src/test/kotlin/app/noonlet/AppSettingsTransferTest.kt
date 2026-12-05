@@ -39,9 +39,12 @@ class AppSettingsTransferTest {
     @Test fun applicationSettingsOwnTransferAndConfirmationChangesBothWidgetTypes() {
         val data = SettingsArchive.capture(context).copy(
             clock = SettingsArchive.Group(SettingsArchive.Configuration(WidgetSize.FOUR_BY_ONE,
-                WidgetSettings().apply { textSize = 61 }), emptyList()),
+                WidgetSettings().apply { textSize = 61 }), listOf(
+                    SettingsArchive.Configuration(WidgetSize.TWO_BY_ONE, WidgetSettings()),
+                    SettingsArchive.Configuration(WidgetSize.FOUR_BY_ONE, WidgetSettings()))),
             world = SettingsArchive.Group(SettingsArchive.Configuration(WidgetSize.FOUR_BY_TWO,
-                WidgetSettings.defaults(true).apply { textSize = 54 }), emptyList()))
+                WidgetSettings.defaults(true).apply { textSize = 54 }), listOf(
+                    SettingsArchive.Configuration(WidgetSize.FOUR_BY_TWO, WidgetSettings.defaults(true)))))
         val uri = Uri.parse("content://settings.example/Noonlet-settings.json")
         Shadows.shadowOf(context.contentResolver).registerInputStream(uri, SettingsArchive.encode(data).byteInputStream())
         Robolectric.buildActivity(AppSettingsActivity::class.java).setup().visible().use { controller ->
@@ -54,6 +57,9 @@ class AppSettingsTransferTest {
             assertNull(Shadows.shadowOf(activity).nextStartedActivityForResult)
             Shadows.shadowOf(activity).receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(uri))
             waitUntil { ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+            val message = ShadowAlertDialog.getLatestAlertDialog().findViewById<android.widget.TextView>(android.R.id.message)
+            assertTrue(message.text.toString().contains("Clock widgets in file: 2"))
+            assertTrue(message.text.toString().contains("World clock widgets in file: 1"))
             assertEquals(56, WidgetSettingsStore.loadUnplaced(context, false).textSize)
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             waitUntil { ShadowToast.getTextOfLatestToast() == "Settings imported" }
@@ -113,6 +119,9 @@ class AppSettingsTransferTest {
             val first = ShadowAlertDialog.getLatestAlertDialog()
             controller.recreate()
             waitUntil { ShadowAlertDialog.getLatestAlertDialog() !== first && ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+            val message = ShadowAlertDialog.getLatestAlertDialog().findViewById<android.widget.TextView>(android.R.id.message)
+            assertTrue(message.text.toString().contains("Clock widgets in file: 0"))
+            assertTrue(message.text.toString().contains("World clock widgets in file: 0"))
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             assertEquals(56, WidgetSettingsStore.loadUnplaced(context, false).textSize)
@@ -157,6 +166,8 @@ class AppSettingsTransferTest {
             assertEquals(EditorIntents.CREATE_WIDGET, intent.action)
             assertEquals(pending.token, intent.getStringExtra(EditorIntents.RESTORED_CONFIGURATION))
             Robolectric.buildActivity(MainActivity::class.java, intent).setup().visible().use {
+                assertEquals("World clock 1", it.get().findViewById<View>(android.R.id.content)
+                    .findViewWithTag<android.widget.TextView>("editor-title").text.toString())
                 assertEquals(59, it.get().session.settings.textSize)
                 assertArrayEquals(arrayOf("Asia/Tokyo"), it.get().session.settings.cities)
                 assertEquals(WidgetSize.FOUR_BY_TWO.ordinal, EditorPreferences(context).previewSize(true, 4))

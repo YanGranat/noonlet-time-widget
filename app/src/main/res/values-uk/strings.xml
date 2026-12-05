@@ -221,11 +221,15 @@
     <string name="forget">Видалити</string>
     <string name="export_settings">Експортувати налаштування</string>
     <string name="import_settings">Імпортувати налаштування</string>
-    <string name="import_settings_message">Застосувати налаштування застосунку та віджетів із цього файлу?</string>
+    <string name="import_settings_message">Загальні налаштування застосунку та налаштування нових віджетів буде замінено.\n\nГодинники у файлі: %1$d\nСвітовий час: %2$d\n\nНаявні віджети з файлу буде оновлено. Решта конфігурацій з’явиться у розділі «Мої віджети».</string>
     <string name="import_settings_confirm">Імпортувати</string>
     <string name="settings_exported">Налаштування експортовано</string>
     <string name="settings_file_error">Не вдалося прочитати або зберегти файл налаштувань.</string>
     <string name="reorder_place">Змінити порядок: %1$s</string>
     <string name="settings_imported">Налаштування імпортовано</string>
     <string name="widget_not_placed">Не додано на головний екран</string>
+    <string name="setting_value_range">Введіть ціле число від %1$d до %2$d.</string>
+    <string name="setting_value_step">Введіть значення з кроком %1$d, починаючи з %2$d.</string>
+    <string name="place_removed">Видалено: %1$s</string>
+    <string name="undo">Повернути</string>
 </resources>

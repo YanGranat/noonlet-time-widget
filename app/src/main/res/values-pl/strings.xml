@@ -221,11 +221,15 @@
     <string name="forget">Usuń</string>
     <string name="export_settings">Eksportuj ustawienia</string>
     <string name="import_settings">Importuj ustawienia</string>
-    <string name="import_settings_message">Zastosować ustawienia aplikacji i widżetów z tego pliku?</string>
+    <string name="import_settings_message">Preferencje aplikacji i ustawienia nowych widżetów zostaną zastąpione.\n\nWidżety zegara w pliku: %1$d\nWidżety czasu na świecie: %2$d\n\nIstniejące widżety zawarte w pliku zostaną zaktualizowane. Pozostałe konfiguracje będą dostępne w sekcji „Moje widżety”.</string>
     <string name="import_settings_confirm">Importuj</string>
     <string name="settings_exported">Ustawienia wyeksportowane</string>
     <string name="settings_file_error">Nie można odczytać lub zapisać pliku ustawień.</string>
     <string name="reorder_place">Zmień kolejność: %1$s</string>
     <string name="settings_imported">Ustawienia zaimportowane</string>
     <string name="widget_not_placed">Brak na ekranie głównym</string>
+    <string name="setting_value_range">Wpisz liczbę całkowitą od %1$d do %2$d.</string>
+    <string name="setting_value_step">Użyj kroku %1$d, zaczynając od %2$d.</string>
+    <string name="place_removed">Usunięto: %1$s</string>
+    <string name="undo">Przywróć</string>
 </resources>

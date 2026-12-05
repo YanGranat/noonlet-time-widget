@@ -14,6 +14,7 @@ import java.util.concurrent.Future
 internal class AppSettingsTransfer(private val activity: Activity, private val imported: () -> Unit) {
     private var exportText: String? = null
     private var importText: String? = null
+    private var importCounts: Pair<Int, Int>? = null
     private var pendingUri: String? = null
     private var operation = 0
     private var choosing = false
@@ -84,7 +85,10 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
                     if (output != null) {
                         resolver.openOutputStream(Uri.parse(uri), "wt")!!.use { it.write(output.toByteArray(Charsets.UTF_8)) }
                         null
-                    } else resolver.openInputStream(Uri.parse(uri))!!.use { SettingsArchive.encode(SettingsArchive.read(it)) }
+                    } else resolver.openInputStream(Uri.parse(uri))!!.use {
+                        val contents = SettingsArchive.read(it)
+                        ImportFile(SettingsArchive.encode(contents), counts(contents))
+                    }
                 }
                 handler.post {
                     task = null
@@ -93,7 +97,24 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
                     exportText = null
                     if (loaded.isFailure) toast(R.string.settings_file_error)
                     else if (output != null) toast(R.string.settings_exported)
-                    else { importText = loaded.getOrNull(); showConfirmation() }
+                    else loaded.getOrNull()?.let {
+                        importText = it.text
+                        importCounts = it.counts
+                        showConfirmation()
+                    }
+                }
+            }
+        }
+        if (importText != null && importCounts == null && task == null) {
+            val text = requireNotNull(importText)
+            task = IO.submit {
+                val loaded = attempt { counts(SettingsArchive.decode(text)) }
+                handler.post {
+                    task = null
+                    if (activity.isDestroyed || importText != text) return@post
+                    importCounts = loaded.getOrNull()
+                    if (loaded.isFailure) { clearImport(); toast(R.string.settings_file_error) }
+                    else showConfirmation()
                 }
             }
         }
@@ -104,13 +125,14 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
 
     private fun showConfirmation() {
         if (!resumed || confirmation?.isShowing == true || importText == null) return
+        val counts = importCounts ?: return
         confirmation = AppDialogBuilder(activity)
             .setTitle(AppLocales.text(activity, R.string.import_settings))
-            .setMessage(AppLocales.text(activity, R.string.import_settings_message))
-            .setNegativeButton(AppLocales.text(activity, R.string.cancel)) { _, _ -> importText = null }
+            .setMessage(AppLocales.text(activity, R.string.import_settings_message, counts.first, counts.second))
+            .setNegativeButton(AppLocales.text(activity, R.string.cancel)) { _, _ -> clearImport() }
             .setPositiveButton(AppLocales.text(activity, R.string.import_settings_confirm)) { _, _ ->
                 val text = importText ?: return@setPositiveButton
-                importText = null
+                clearImport()
                 val context = activity.applicationContext
                 applying = true
                 task = IO.submit {
@@ -130,12 +152,25 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
                         else toast(R.string.settings_file_error)
                     }
                 }
-            }.show().also { it.setOnCancelListener { importText = null } }
+            }.show().also { it.setOnCancelListener { clearImport() } }
     }
+
+    private fun clearImport() {
+        importText = null
+        importCounts = null
+    }
+
+    private fun counts(contents: SettingsArchive.Contents) = contents.clock.widgets.size to contents.world.widgets.size
+
+    private data class ImportFile(val text: String, val counts: Pair<Int, Int>)
 
     fun save(out: Bundle) {
         out.putString("transfer_export", exportText)
         out.putString("transfer_import", importText)
+        importCounts?.let {
+            out.putInt("transfer_clock_count", it.first)
+            out.putInt("transfer_world_count", it.second)
+        }
         out.putString("transfer_uri", pendingUri)
         out.putInt("transfer_operation", operation)
         out.putBoolean("transfer_choosing", choosing)
@@ -144,6 +179,8 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
     fun restore(state: Bundle?) {
         exportText = state?.getString("transfer_export")
         importText = state?.getString("transfer_import")
+        importCounts = if (state?.containsKey("transfer_clock_count") == true && state.containsKey("transfer_world_count"))
+            state.getInt("transfer_clock_count") to state.getInt("transfer_world_count") else null
         pendingUri = state?.getString("transfer_uri")
         operation = state?.getInt("transfer_operation") ?: 0
         choosing = state?.getBoolean("transfer_choosing") ?: false

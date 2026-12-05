@@ -105,7 +105,7 @@ class FunctionalSaveTest {
             .use(
                 { c ->
                     val root = layout(c.get())
-                    assertNotNull(text(root, "Edit widget"))
+                    assertNotNull(text(root, "Clock 2"))
                     assertNotNull(root.findViewWithTag<View>("section-toggle:time"))
                     assertNotNull(root.findViewWithTag<View>("action-save-changes"))
                 },

@@ -160,6 +160,7 @@ internal class PlacePickerDialog(
         dialog =
             AppDialogBuilder(activity)
                 .setTitle(ui.tr(R.string.choose_a_place))
+                .setStableSearchPosition()
                 .setView(container)
                 .setNegativeButton(ui.tr(R.string.cancel), null)
                 .create()

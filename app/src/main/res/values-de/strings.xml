@@ -221,11 +221,15 @@
     <string name="forget">Entfernen</string>
     <string name="export_settings">Einstellungen exportieren</string>
     <string name="import_settings">Einstellungen importieren</string>
-    <string name="import_settings_message">App- und Widget-Einstellungen aus dieser Datei übernehmen?</string>
+    <string name="import_settings_message">App-Einstellungen und Einstellungen für neue Widgets ersetzen.\n\nUhr-Widgets in der Datei: %1$d\nWeltuhr-Widgets in der Datei: %2$d\n\nVorhandene Widgets aus der Datei werden aktualisiert. Weitere Konfigurationen sind unter „Meine Widgets“ verfügbar.</string>
     <string name="import_settings_confirm">Importieren</string>
     <string name="settings_exported">Einstellungen exportiert</string>
     <string name="settings_file_error">Die Einstellungsdatei konnte nicht gelesen oder gespeichert werden.</string>
     <string name="reorder_place">%1$s neu anordnen</string>
     <string name="settings_imported">Einstellungen importiert</string>
     <string name="widget_not_placed">Nicht auf dem Startbildschirm</string>
+    <string name="setting_value_range">Gib eine ganze Zahl von %1$d bis %2$d ein.</string>
+    <string name="setting_value_step">Verwende Schritte von %1$d ab %2$d.</string>
+    <string name="place_removed">Entfernt: %1$s</string>
+    <string name="undo">Rückgängig</string>
 </resources>
