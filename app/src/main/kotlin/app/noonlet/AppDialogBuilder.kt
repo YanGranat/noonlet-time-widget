@@ -1,6 +1,7 @@
 package app.noonlet
 
 import android.app.AlertDialog
+import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
@@ -24,6 +25,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.AbsListView
 import android.widget.ArrayAdapter
@@ -55,6 +57,7 @@ internal class AppDialogBuilder(context: Context) :
     private var headerSeparated: Boolean? = null
     private var stableSearchPosition = false
     private var searchTop: Int? = null
+    private val activityDecor = (context as? Activity)?.window?.decorView
     private val flexibleHeights = IdentityHashMap<View, Int>()
     private val owner = context as? EditorDialogOwner
 
@@ -210,11 +213,32 @@ internal class AppDialogBuilder(context: Context) :
             }
             constrain(dialog, previous)
         }
+        if (stableSearchPosition) customBody?.setOnApplyWindowInsetsListener { _, insets ->
+            update.run()
+            insets
+        }
+        val viewportFrame = Rect()
+        val viewportListener = ViewTreeObserver.OnPreDrawListener {
+            val next = Rect()
+            activityDecor?.getWindowVisibleDisplayFrame(next)
+            if (next != viewportFrame) {
+                viewportFrame.set(next)
+                update.run()
+            }
+            true
+        }
         decor.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(view: View) = update.run()
+                override fun onViewAttachedToWindow(view: View) {
+                    if (stableSearchPosition) activityDecor?.viewTreeObserver?.addOnPreDrawListener(viewportListener)
+                    update.run()
+                }
 
-                override fun onViewDetachedFromWindow(view: View) = Unit
+                override fun onViewDetachedFromWindow(view: View) {
+                    if (stableSearchPosition) activityDecor?.viewTreeObserver?.let {
+                        if (it.isAlive) it.removeOnPreDrawListener(viewportListener)
+                    }
+                }
             },
         )
         decor.viewTreeObserver.addOnGlobalLayoutListener { update.run() }
@@ -368,7 +392,8 @@ internal class AppDialogBuilder(context: Context) :
     private fun constrain(dialog: AlertDialog, previous: IntArray) {
         val window = requireNotNull(dialog.window)
         val visible = Rect()
-        window.decorView.getWindowVisibleDisplayFrame(visible)
+        val viewport = if (stableSearchPosition) activityDecor ?: window.decorView else window.decorView
+        viewport.getWindowVisibleDisplayFrame(visible)
         val screenWidth = context.resources.displayMetrics.widthPixels
         val screenHeight =
             visible.height().takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
@@ -461,9 +486,11 @@ internal class AppDialogBuilder(context: Context) :
         val limit = maxOf(0, screenHeight - top - fixed - dp(context, 16))
         body.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST))
         setHeight(body, minOf(limit, body.measuredHeight))
-        if (window.attributes.gravity != (Gravity.TOP or Gravity.CENTER_HORIZONTAL) || window.attributes.y != top) {
+        // Keep the origin while the IME reduces the frame before the body is remeasured.
+        val gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL or Gravity.DISPLAY_CLIP_VERTICAL
+        if (window.attributes.gravity != gravity || window.attributes.y != top) {
             window.attributes = window.attributes.apply {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                this.gravity = gravity
                 y = top
             }
         }

@@ -3,6 +3,7 @@ package app.noonlet
 import android.app.Activity
 import android.content.Context
 import android.os.Looper
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -43,12 +44,31 @@ class SearchDialogLayoutTest {
             for (query in listOf("Lisbon", "unmatched-place", "")) {
                 input.setText(query)
                 layout()
-                assertEquals(Gravity.TOP or Gravity.CENTER_HORIZONTAL, dialog.window!!.attributes.gravity)
+                assertEquals(Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+                    dialog.window!!.attributes.gravity and Gravity.DISPLAY_CLIP_VERTICAL.inv())
                 assertEquals(origin, dialog.window!!.attributes.y)
             }
             input.setText("unmatched-place")
             layout()
             assertTrue(dialog.window!!.decorView.height <= initial)
+        }
+    }
+
+    @Test fun keyboardFrameDoesNotPushAnUnresizedSearchWindowAboveItsOrigin() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().visible().use { controller ->
+            val activity = controller.get()
+            activity.placePicker.show(true, emptySet()) {}
+            val dialog = DialogTestFixtures.latest()
+            DialogTestFixtures.layout(dialog.window!!.decorView, 360, 800)
+            val attributes = dialog.window!!.attributes
+            val fullFrame = Rect(0, 24, 400, 824)
+            val keyboardFrame = Rect(0, 24, 400, 524)
+            val windowFrame = Rect()
+            Gravity.apply(attributes.gravity, 360, 700, fullFrame, 0, attributes.y, windowFrame)
+            val origin = windowFrame.top
+            Gravity.applyDisplay(attributes.gravity, keyboardFrame, windowFrame)
+            assertEquals(origin, windowFrame.top)
+            assertTrue(windowFrame.bottom <= keyboardFrame.bottom)
         }
     }
 
