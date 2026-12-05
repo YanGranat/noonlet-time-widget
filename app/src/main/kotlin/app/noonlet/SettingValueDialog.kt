@@ -3,6 +3,7 @@ package app.noonlet
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
@@ -58,17 +59,23 @@ internal object SettingValueDialog {
         val dialog = AppDialogBuilder(context).setTitle(title).setView(body)
             .setNegativeButton(AppLocales.text(context, R.string.cancel), null)
             .setPositiveButton(AppLocales.text(context, R.string.save), null).create()
+        fun showError(message: String) {
+            error.text = message
+            error.setTextColor(if (palette.isDark) Color.rgb(255, 180, 171) else Color.rgb(186, 26, 26))
+            error.post {
+                if (dialog.isShowing)
+                    error.requestRectangleOnScreen(Rect(0, 0, error.width, error.height), true)
+            }
+        }
         fun commit() {
             if (!dialog.isShowing) return
             val number = input.text.toString().trim().toIntOrNull()
             if (number == null || number !in minimum..maximum) {
-                error.text = range
-                error.setTextColor(if (palette.isDark) Color.rgb(255, 180, 171) else Color.rgb(186, 26, 26))
+                showError(range)
                 return
             }
             if ((number.toLong() - minimum) % step != 0L) {
-                error.text = AppLocales.text(context, R.string.setting_value_step, step, minimum)
-                error.setTextColor(if (palette.isDark) Color.rgb(255, 180, 171) else Color.rgb(186, 26, 26))
+                showError(AppLocales.text(context, R.string.setting_value_step, step, minimum))
                 return
             }
             dialog.dismiss()

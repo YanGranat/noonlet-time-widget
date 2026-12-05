@@ -37,6 +37,33 @@ class DialogDesignTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w360dp-h720dp-mdpi")
+    fun longLocalizedActionsStayReadableWithLargeText() {
+        val originalScale = context.resources.configuration.fontScale
+        try {
+            for (scale in listOf(1.3f, 2f)) {
+                RuntimeEnvironment.setFontScale(scale)
+                AppLocales.setLanguage(context, "ru")
+                Robolectric.buildActivity(AppSettingsActivity::class.java).setup().visible().use { controller ->
+                    val activity = controller.get()
+                    val dialog = AppDialogBuilder(activity)
+                        .setTitle(AppLocales.text(activity, R.string.import_settings))
+                        .setMessage(AppLocales.text(activity, R.string.import_settings_message, 2, 1))
+                        .setPositiveButton(AppLocales.text(activity, R.string.import_settings_confirm), null)
+                        .setNegativeButton(AppLocales.text(activity, R.string.cancel), null).show()
+                    layout(dialog.window!!.decorView, 320, 680)
+                    for (action in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE)) {
+                        val button = dialog.getButton(action)
+                        assertEquals("The action must fit without splitting a word", 1, button.lineCount)
+                        assertTrue("The full action must fit vertically", button.layout.height <= button.height)
+                    }
+                    dialog.dismiss()
+                }
+            }
+        } finally { RuntimeEnvironment.setFontScale(originalScale) }
+    }
+
+    @Test
     @Config(qualifiers = "de-w360dp-h720dp-mdpi")
     fun shortChoicesRemainFullyVisibleWhenTheirLabelsWrap() {
         val originalScale = context.resources.configuration.fontScale

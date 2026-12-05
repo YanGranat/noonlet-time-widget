@@ -42,6 +42,7 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import java.util.IdentityHashMap
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 interface EditorDialogOwner {
@@ -348,24 +349,42 @@ internal class AppDialogBuilder(context: Context) :
         if (visible.size == 3) {
             val primary = requireNotNull(positive)
             styleButton(primary, true)
-            footer.addView(primary, LinearLayout.LayoutParams(-1, dp(context, 48)))
-            val row = buttonRow()
-            addButton(row, requireNotNull(neutral), false, false)
-            addButton(row, requireNotNull(negative), false, true)
-            footer.addView(
-                row,
-                LinearLayout.LayoutParams(-1, dp(context, 48)).apply { topMargin = dp(context, 8) },
-            )
+            footer.addView(primary, LinearLayout.LayoutParams(-1, actionHeight(primary)))
+            appendActions(footer, listOf(requireNotNull(neutral), requireNotNull(negative)), positive, true)
         } else {
-            val row = buttonRow()
-            visible.forEachIndexed { index, button ->
-                addButton(row, button, button === positive, index > 0)
-            }
-            footer.addView(row, LinearLayout.LayoutParams(-1, dp(context, 48)))
+            appendActions(footer, visible, positive, false)
         }
     }
 
-    private fun buttonRow() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+    private fun appendActions(footer: LinearLayout, buttons: List<Button>, positive: Button?, spaced: Boolean) {
+        buttons.forEach { styleButton(it, it === positive) }
+        val available = dialogWidth() - dp(context, 48)
+        val slot = (available - dp(context, 12) * (buttons.size - 1)) / buttons.size
+        val stack = buttons.any { ceil(it.paint.measureText(it.text.toString())).toInt() +
+            it.paddingLeft + it.paddingRight > slot }
+        if (stack) {
+            buttons.asReversed().forEachIndexed { index, button ->
+                footer.addView(button, LinearLayout.LayoutParams(-1, actionHeight(button)).apply {
+                    if (spaced || index > 0) topMargin = dp(context, 8)
+                })
+            }
+        } else {
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            buttons.forEachIndexed { index, button -> addButton(row, button, button === positive, index > 0) }
+            footer.addView(row, LinearLayout.LayoutParams(-1, buttons.maxOf(::actionHeight)).apply {
+                if (spaced) topMargin = dp(context, 8)
+            })
+        }
+    }
+
+    private fun actionHeight(button: Button): Int {
+        button.measure(View.MeasureSpec.makeMeasureSpec(dialogWidth() - dp(context, 48), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        return maxOf(dp(context, 48), button.measuredHeight + dp(context, 16))
+    }
+
+    private fun dialogWidth(): Int = minOf(dp(context, 400),
+        maxOf(dp(context, 240), context.resources.displayMetrics.widthPixels - dp(context, 40)))
 
     private fun addButton(row: LinearLayout, button: Button, primary: Boolean, margin: Boolean) {
         styleButton(button, primary)
@@ -394,10 +413,9 @@ internal class AppDialogBuilder(context: Context) :
         val visible = Rect()
         val viewport = if (stableSearchPosition) activityDecor ?: window.decorView else window.decorView
         viewport.getWindowVisibleDisplayFrame(visible)
-        val screenWidth = context.resources.displayMetrics.widthPixels
         val screenHeight =
             visible.height().takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
-        val width = minOf(dp(context, 400), maxOf(dp(context, 240), screenWidth - dp(context, 40)))
+        val width = dialogWidth()
         if (stableSearchPosition && customBody != null) {
             constrainSearch(dialog, width, screenHeight)
             return
@@ -408,14 +426,16 @@ internal class AppDialogBuilder(context: Context) :
         previous[1] = screenHeight
         previous[2] = listWidth
         window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+        val naturalHeight = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val header = window.decorView.findViewWithTag<View>("dialog-header")
+        val footerId = context.resources.getIdentifier("buttonPanel", "id", "android")
+        val footer = window.findViewById<View>(footerId)
+        header?.measure(widthSpec, naturalHeight)
+        footer?.measure(widthSpec, naturalHeight)
+        val chrome = (header?.measuredHeight ?: 0) + (footer?.measuredHeight ?: 0) + dp(context, 32)
         if (customBody == null) dialog.listView?.let { list ->
-            val header = window.decorView.findViewWithTag<View>("dialog-header")
-            header?.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-            val footer = intArrayOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE,
-                DialogInterface.BUTTON_NEUTRAL).any { dialog.getButton(it)?.visibility == View.VISIBLE }
-            val available = maxOf(dp(context, 56), screenHeight - (header?.measuredHeight ?: 0) -
-                dp(context, if (footer) 112 else 32))
+            val available = maxOf(dp(context, 56), screenHeight - chrome)
             var content = list.paddingTop + list.paddingBottom
             for (position in 0 until list.adapter.count) {
                 val row = list.adapter.getView(position, null, list)
@@ -428,20 +448,7 @@ internal class AppDialogBuilder(context: Context) :
             setHeight(list, minOf(content, available))
         }
         val body = customBody ?: return
-        val buttons =
-            intArrayOf(
-                    DialogInterface.BUTTON_POSITIVE,
-                    DialogInterface.BUTTON_NEGATIVE,
-                    DialogInterface.BUTTON_NEUTRAL,
-                )
-                .count { dialog.getButton(it)?.visibility == View.VISIBLE }
-        val buttonSpace =
-            when {
-                buttons == 3 -> 132
-                buttons > 0 -> 80
-                else -> 12
-            }
-        val maxBody = maxOf(dp(context, 56), screenHeight - dp(context, 32 + 76 + buttonSpace))
+        val maxBody = maxOf(dp(context, 56), screenHeight - chrome)
         if (wrappedBody && body is ScrollView) {
             val child = body.getChildAt(0)
             child.measure(
