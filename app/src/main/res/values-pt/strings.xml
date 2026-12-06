@@ -62,7 +62,6 @@
     <string name="cities_and_countries">Cidades e países</string>
     <string name="city_already_added">Este local já foi adicionado</string>
     <string name="add_place">Adicionar local</string>
-    <string name="more_cities_hint">Para três ou quatro locais, aumenta o widget no ecrã inicial para pelo menos 2 × 2 células.</string>
     <string name="font_weight">Espessura da letra</string>
     <string name="day">Dia</string>
     <string name="night">Noite</string>

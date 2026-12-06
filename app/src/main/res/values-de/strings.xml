@@ -63,7 +63,6 @@
     <string name="cities_and_countries">Städte und Länder</string>
     <string name="city_already_added">Dieser Ort wurde bereits hinzugefügt</string>
     <string name="add_place">Ort hinzufügen</string>
-    <string name="more_cities_hint">Vergrößere das Widget auf dem Startbildschirm für drei oder vier Orte auf mindestens 2 × 2 Felder.</string>
     <string name="font_weight">Schriftstärke</string>
     <string name="day">Tag</string>
     <string name="night">Nacht</string>

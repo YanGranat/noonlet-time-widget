@@ -123,16 +123,6 @@ internal class WorldEditorSections(private val host: EditorHost, private val con
                 },
             )
         }
-        if (host.session.settings.cities.size > 2) {
-            val hint =
-                host.ui.text(
-                    host.ui.tr(R.string.more_cities_hint),
-                    13f,
-                    host.ui.palette.muted,
-                )
-            hint.setPadding(host.ui.dp(16f), host.ui.dp(12f), host.ui.dp(16f), host.ui.dp(12f))
-            cities.addView(hint)
-        }
     }
 
     fun worldAppearanceControls(content: LinearLayout, defaults: WidgetSettings) {

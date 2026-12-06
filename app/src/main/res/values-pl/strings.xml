@@ -63,7 +63,6 @@
     <string name="cities_and_countries">Miasta i kraje</string>
     <string name="city_already_added">To miejsce zostało już dodane</string>
     <string name="add_place">Dodaj miejsce</string>
-    <string name="more_cities_hint">Dla trzech lub czterech miejsc powiększ widżet na ekranie głównym do co najmniej 2 × 2 pól.</string>
     <string name="font_weight">Grubość czcionki</string>
     <string name="day">Dzień</string>
     <string name="night">Noc</string>

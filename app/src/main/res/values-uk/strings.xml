@@ -63,7 +63,6 @@
     <string name="cities_and_countries">Міста та країни</string>
     <string name="city_already_added">Це місце вже додано</string>
     <string name="add_place">Додати місце</string>
-    <string name="more_cities_hint">Для трьох або чотирьох місць збільште віджет на головному екрані до 2 × 2 клітинок або більше.</string>
     <string name="font_weight">Товщина шрифту</string>
     <string name="day">День</string>
     <string name="night">Ніч</string>

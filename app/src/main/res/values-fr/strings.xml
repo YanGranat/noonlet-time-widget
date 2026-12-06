@@ -62,7 +62,6 @@
     <string name="cities_and_countries">Villes et pays</string>
     <string name="city_already_added">Ce lieu a déjà été ajouté</string>
     <string name="add_place">Ajouter un lieu</string>
-    <string name="more_cities_hint">Pour trois ou quatre lieux, agrandissez le widget de l’écran d’accueil à au moins 2 × 2 cases.</string>
     <string name="font_weight">Épaisseur de la police</string>
     <string name="day">Jour</string>
     <string name="night">Nuit</string>

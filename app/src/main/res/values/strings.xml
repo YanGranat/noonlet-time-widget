@@ -62,7 +62,6 @@
     <string name="cities_and_countries">Cities and countries</string>
     <string name="city_already_added">This place has already been added</string>
     <string name="add_place">Add place</string>
-    <string name="more_cities_hint">For three or four places, enlarge the home-screen widget to 2 × 2 cells or more.</string>
     <string name="font_weight">Font weight</string>
     <string name="day">Day</string>
     <string name="night">Night</string>

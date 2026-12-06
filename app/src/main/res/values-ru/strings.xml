@@ -62,7 +62,6 @@
     <string name="cities_and_countries">Города и страны</string>
     <string name="city_already_added">Это место уже добавлено</string>
     <string name="add_place">Добавить место</string>
-    <string name="more_cities_hint">Для трёх или четырёх мест увеличьте виджет на рабочем столе до 2 × 2 клеток или больше.</string>
     <string name="font_weight">Толщина шрифта</string>
     <string name="day">День</string>
     <string name="night">Ночь</string>

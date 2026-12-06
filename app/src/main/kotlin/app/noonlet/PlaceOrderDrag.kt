@@ -28,23 +28,41 @@ internal class PlaceOrderDrag(
     private var originalIndex = -1
     private var accepted = false
     private var pointerY = 0f
+    private var shadowTouchY = 0
     private var previousPositions: Map<View, Float>? = null
     private var movingRow: View? = null
+    private class PendingSettle(val row: View)
+    private var pendingSettle: PendingSettle? = null
+    private var positionMotion: Any? = null
     private val animatePositions = object : ViewTreeObserver.OnPreDrawListener {
         override fun onPreDraw(): Boolean {
             list.viewTreeObserver.removeOnPreDrawListener(this)
             val previous = previousPositions.orEmpty()
             previousPositions = null
+            val lastAnimated = if (EditorMotion.enabled(list)) items.lastOrNull {
+                it !== movingRow && (previous[it] ?: it.y) != it.top.toFloat()
+            } else null
+            val motion = if (lastAnimated != null) Any() else null
+            positionMotion = motion
             for (row in items) {
                 if (row === movingRow) { row.translationY = 0f; continue }
                 row.animate().cancel()
                 val offset = (previous[row] ?: row.y) - row.top
                 row.translationY = if (EditorMotion.enabled(list)) offset else 0f
-                if (row.translationY != 0f)
-                    row.animate().translationY(0f).setDuration(EditorMotion.DURATION)
-                        .setInterpolator(DecelerateInterpolator()).start()
+                if (row.translationY != 0f) {
+                    val animation = row.animate().translationY(0f).setDuration(EditorMotion.DURATION)
+                        .setInterpolator(DecelerateInterpolator())
+                    if (row === lastAnimated) animation.withEndAction {
+                        if (positionMotion === motion) {
+                            positionMotion = null
+                            pendingSettle?.let(::reveal)
+                        }
+                    }
+                    animation.start()
+                }
             }
             movingRow = null
+            if (lastAnimated == null) pendingSettle?.let(::reveal)
             return true
         }
     }
@@ -63,8 +81,13 @@ internal class PlaceOrderDrag(
                 else -> 0f
             }
             if (distance != 0f) {
-                scroll.scrollBy(0, (distance / 4).toInt().coerceIn(-24, 24))
                 val location = IntArray(2)
+                list.getLocationOnScreen(location)
+                val hiddenAbove = (visible.top - location[1]).coerceAtLeast(0)
+                val hiddenBelow = (location[1] + list.height - visible.bottom).coerceAtLeast(0)
+                val step = (distance / 4).toInt().coerceIn(-24, 24)
+                    .coerceIn(-hiddenAbove, hiddenBelow)
+                scroll.scrollBy(0, step)
                 list.getLocationOnScreen(location)
                 place(pointerY - location[1])
             }
@@ -80,6 +103,8 @@ internal class PlaceOrderDrag(
                 list.viewTreeObserver.removeOnPreDrawListener(animatePositions)
                 previousPositions = null
                 movingRow = null
+                pendingSettle = null
+                positionMotion = null
                 for (row in items) {
                     row.animate().cancel()
                     row.translationY = 0f
@@ -105,6 +130,10 @@ internal class PlaceOrderDrag(
                 }
                 DragEvent.ACTION_DROP -> {
                     accepted = dragged != null
+                    if (accepted) {
+                        list.removeCallbacks(scrollStep)
+                        place(event.y)
+                    }
                     accepted
                 }
                 DragEvent.ACTION_DRAG_ENDED -> {
@@ -135,6 +164,7 @@ internal class PlaceOrderDrag(
         handle.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    finishPendingSettle()
                     downX = event.rawX
                     downY = event.rawY
                     list.parent?.requestDisallowInterceptTouchEvent(true)
@@ -142,8 +172,12 @@ internal class PlaceOrderDrag(
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (source == null && abs(event.rawY - downY) > slop) {
+                        row.animate().cancel()
+                        row.alpha = 1f
                         val location = IntArray(2)
                         row.getLocationOnScreen(location)
+                        val touchY = (downY - location[1]).toInt().coerceIn(0, row.height)
+                        shadowTouchY = touchY
                         val shadow = object : View.DragShadowBuilder(row) {
                             private val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = liftColor }
 
@@ -156,7 +190,7 @@ internal class PlaceOrderDrag(
                             override fun onProvideShadowMetrics(size: Point, touch: Point) {
                                 size.set(row.width, row.height)
                                 touch.set((downX - location[0]).toInt().coerceIn(0, row.width),
-                                    (downY - location[1]).toInt().coerceIn(0, row.height))
+                                    touchY)
                             }
                         }
                         source = row
@@ -203,8 +237,10 @@ internal class PlaceOrderDrag(
                     else -> return super.performAccessibilityAction(host, action, args)
                 }
                 if (destination !in items.indices) return false
+                finishPendingSettle()
                 move(row, destination)
                 changed(index, destination)
+                settle(row)
                 return true
             }
         }
@@ -218,6 +254,7 @@ internal class PlaceOrderDrag(
         if (EditorMotion.enabled(list) && previousPositions == null) {
             previousPositions = items.associateWith { it.y }
             movingRow = row
+            positionMotion = null
             for (item in items) item.animate().cancel()
             list.viewTreeObserver.addOnPreDrawListener(animatePositions)
         }
@@ -239,16 +276,62 @@ internal class PlaceOrderDrag(
     }
 
     private fun settle(row: View) {
-        if (EditorMotion.enabled(row))
-            row.animate().alpha(1f).setDuration(EditorMotion.DURATION).start()
-        else row.alpha = 1f
+        if (EditorMotion.enabled(list) && row.isAttachedToWindow) {
+            val pending = PendingSettle(row)
+            pendingSettle = pending
+            if (previousPositions != null || positionMotion != null) row.alpha = 0f
+            else reveal(pending)
+        } else row.alpha = 1f
+    }
+
+    private fun reveal(pending: PendingSettle) {
+        if (pendingSettle !== pending) return
+        if (EditorMotion.enabled(pending.row)) {
+            pending.row.animate().alpha(1f).setDuration(EditorMotion.DURATION).withEndAction {
+                if (pendingSettle === pending) pendingSettle = null
+            }.start()
+        } else {
+            pendingSettle = null
+            pending.row.alpha = 1f
+        }
+    }
+
+    private fun finishPendingSettle() {
+        val pending = pendingSettle ?: return
+        pendingSettle = null
+        positionMotion = null
+        list.viewTreeObserver.removeOnPreDrawListener(animatePositions)
+        previousPositions = null
+        movingRow = null
+        for (item in items) {
+            item.animate().cancel()
+            item.translationY = 0f
+            item.alpha = 1f
+        }
+        pending.row.alpha = 1f
     }
 
     private fun place(y: Float) {
         val row = source ?: return
         val index = items.indexOf(row)
-        val destination = items.indexOfLast { y > it.top + it.height / 2f }
-            .let { if (it < index) it + 1 else it }.coerceIn(0, items.lastIndex)
+        val centers = FloatArray(items.size)
+        var slotTop = list.paddingTop.toFloat()
+        var sourceTop = slotTop
+        for ((position, item) in items.withIndex()) {
+            val margins = item.layoutParams as? ViewGroup.MarginLayoutParams
+            slotTop += margins?.topMargin ?: 0
+            if (position == index) sourceTop = slotTop
+            centers[position] = slotTop + item.height / 2f
+            slotTop += item.height + (margins?.bottomMargin ?: 0)
+        }
+        val top = y - shadowTouchY
+        val bottom = top + row.height
+        var destination = index
+        if (top < sourceTop) {
+            while (destination > 0 && top < centers[destination - 1]) destination--
+        } else {
+            while (destination < items.lastIndex && bottom > centers[destination + 1]) destination++
+        }
         move(row, destination)
     }
 }
