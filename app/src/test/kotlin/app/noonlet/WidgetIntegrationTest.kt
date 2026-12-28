@@ -97,6 +97,92 @@ class WidgetIntegrationTest {
     }
 
     @Test
+    @Config(sdk = [26, 36])
+    fun newWidgetsUsePhoneDefaultsUntilTheUserChoosesTheirOwn() {
+        for ((zone, places) in mapOf(
+            "Asia/Tokyo" to listOf("Asia/Tokyo", "Europe/London"),
+            "Europe/London" to listOf("Europe/London", "America/New_York"),
+            "UTC" to listOf("UTC", "Europe/London"),
+        )) {
+            TimeZone.setDefault(TimeZone.getTimeZone(zone))
+            assertEquals(places, WidgetSettingsStore.loadUnplaced(context, true).cities.toList())
+        }
+        val clock = WidgetSettingsStore.loadUnplaced(context, false)
+        val locale = AppLocales.phoneLocale(context)
+        assertEquals(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), clock.dateFormat)
+        clock.dateFormat = "yyyy-MM-dd"
+        WidgetSettingsStore.saveUnplaced(context, false, clock)
+        WidgetSettingsStore.saveUnplaced(context, true, WidgetSettings.defaults(true))
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
+        assertEquals(listOf("Europe/London"), WidgetSettingsStore.loadUnplaced(context, true).cities.toList())
+        assertEquals("yyyy-MM-dd", WidgetSettingsStore.loadUnplaced(context, false).dateFormat)
+    }
+
+    @Test
+    @Config(sdk = [26, 36])
+    fun pinPreviewsShowTimeBeforeAttachingToAWindow() {
+        for (size in WidgetSize.entries) {
+            for (world in listOf(false, true)) {
+                val settings = WidgetSettings.defaults(world)
+                if (world) settings.cities = arrayOf("Europe/Paris", "Asia/Tokyo")
+                val pin = WidgetPinReceiver.preview(context, world, settings, size)
+                val tree = pin.apply(context, FrameLayout(context))
+                val clock = tree.findViewById<TextView>(if (world) R.id.city_time else R.id.clock_time)
+                assertTrue("$size, world=$world", Regex("\\d{1,2}:\\d{2}").matches(clock.text))
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [26, 36])
+    fun nativeDatePatternsRetainLocaleOrderAndLiteralMonthAndDaySuffixes() {
+        val time = Instant.parse("2026-06-15T12:00:00Z").toEpochMilli()
+        val zone = TimeZone.getTimeZone("UTC")
+        for (tag in AppLocales.supportedTags + listOf("en-US", "en-GB", "zh-CN", "ja-JP", "ko-KR")) {
+            val locale = Locale.forLanguageTag(tag)
+            for (full in listOf(false, true)) {
+                val pattern = ClockPattern.localDate(locale, full)
+                assertTrue("$tag $pattern", ClockPattern.validate(pattern))
+                val native = android.text.format.DateFormat.getBestDateTimePattern(locale,
+                    if (full) "EEEEMMMd" else "EEEMMMd")
+                val reference = android.icu.text.SimpleDateFormat(native, locale)
+                reference.timeZone = android.icu.util.TimeZone.getTimeZone(zone.id)
+                assertEquals(tag, reference.format(java.util.Date(time)), ClockPattern.formatAt(pattern, time, zone, locale))
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [26, 36])
+    fun calendarOpensAtTapTimeEvenForAnOldWidget() {
+        val pending = TapActions.pending(context, 700, false, "calendar")!!
+        val target = Shadows.shadowOf(pending).savedIntent
+        assertEquals(WidgetTapActivity::class.java.name, target.component?.className)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofDays(2))
+        val tap = System.currentTimeMillis()
+        Robolectric.buildActivity(WidgetTapActivity::class.java, target).create().use { controller ->
+            val opened = Shadows.shadowOf(controller.get()).nextStartedActivity
+            assertEquals(Intent.ACTION_VIEW, opened.action)
+            val uri = requireNotNull(opened.data)
+            assertEquals("content", uri.scheme)
+            assertEquals("com.android.calendar", uri.authority)
+            assertEquals("time", uri.pathSegments.first())
+            assertTrue(uri.lastPathSegment!!.toLong() in tap..System.currentTimeMillis())
+        }
+    }
+
+    @Test
+    fun missingCalendarFallsBackToTheWidgetEditor() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
+        val target = Shadows.shadowOf(TapActions.pending(context, 701, false, "calendar")!!).savedIntent
+        Robolectric.buildActivity(WidgetTapActivity::class.java, target).create().use { controller ->
+            val opened = Shadows.shadowOf(controller.get()).nextStartedActivity
+            assertEquals(MainActivity::class.java.name, opened.component!!.className)
+            assertFalse(opened.hasExtra(TapActions.ALARM_UNAVAILABLE))
+        }
+    }
+
+    @Test
     fun placedWidgetsKeepIndependentSettings() {
         val first: WidgetSettings = WidgetSettings()
         first.zoneId = "Europe/London"
@@ -193,7 +279,7 @@ class WidgetIntegrationTest {
         val july: Long = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
         val utc: TimeZone = TimeZone.getTimeZone("UTC")
         assertEquals(
-            "+00",
+            "",
             WidgetRenderer.offsetLabel(TimeZone.getTimeZone("Europe/London"), utc, january),
         )
         assertEquals(

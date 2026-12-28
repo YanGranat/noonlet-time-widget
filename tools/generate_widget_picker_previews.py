@@ -82,7 +82,7 @@ def preview(kind, language, time_font, date_font, world_font):
     else:
         parts.append(path("#66000000", rounded_rect(10, 8, 180, 96, 18)))
         names = (first_city, second_city)
-        dates = (f"{weekday}, +00", f"{weekday}, +07")
+        dates = (weekday, f"{weekday}  +07")
         for index, (name, date, time) in enumerate(zip(names, dates, ("00:08", "07:08"))):
             y = 14 + index * 44
             foreground = "#FFC6C6C6" if index == 0 else "#FF292929"

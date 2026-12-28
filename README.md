@@ -2,7 +2,7 @@
 
 Home-screen clock widgets for Android 8.0 and later.
 
-[Download APK](https://github.com/YanGranat/noonlet-time-widget/releases/download/v1.4.46/Noonlet-1.4.46.apk)
+[Download APK](https://github.com/YanGranat/noonlet-time-widget/releases/latest/download/Noonlet.apk)
 
 - **Clock:** time, date, the next system alarm and optional weather, with configurable typography, colors, spacing and tap actions.
 - **World clock:** up to four cities or single-timezone countries, with day/night colors and an adjustable rounded backdrop.
@@ -62,7 +62,7 @@ Use fresh checkouts of the release tag with separate `GRADLE_USER_HOME` director
 With `apksigcopier` and Android's `apksigner` on `PATH`, compare the downloaded release with the unsigned rebuild from the same commit:
 
 ```sh
-apksigcopier compare --unsigned Noonlet-VERSION.apk app/build/outputs/apk/release/app-release-unsigned.apk
+apksigcopier compare --unsigned Noonlet.apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 On Windows, add `--verify-cmd "apksigner.bat verify"`.

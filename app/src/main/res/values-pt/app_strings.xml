@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Fahrenheit (°F)</string>
     <string name="data_privacy">Dados e privacidade</string>
     <string name="about_app">Acerca de</string>
+    <string name="project_github">Projeto no GitHub</string>
+    <string name="report_issue">Comunicar um problema</string>
+    <string name="releases">Versões</string>
+    <string name="licenses">Licenças</string>
+    <string name="link_unavailable">Não foi possível abrir o link.</string>
     <string name="app_description">Widgets de relógio e hora mundial para o ecrã inicial.</string>
     <string name="app_version_format">Versão %1$s</string>
     <string name="new_clock">Novo relógio</string>

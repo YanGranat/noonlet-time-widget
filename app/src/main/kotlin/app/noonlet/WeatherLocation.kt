@@ -74,9 +74,7 @@ object WeatherLocation {
 
     fun hasForegroundPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
+            PackageManager.PERMISSION_GRANTED
 
     internal fun cached(context: Context): WeatherPlace? {
         val target = context.applicationContext.noBackupFilesDir

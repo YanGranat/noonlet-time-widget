@@ -3,8 +3,8 @@ package app.noonlet
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
-import android.os.Bundle
 import android.content.Intent
+import android.os.Bundle
 
 /** Resolves a saved launcher target at the time the widget is tapped. */
 internal class WidgetTapActivity : Activity() {
@@ -13,8 +13,11 @@ internal class WidgetTapActivity : Activity() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0).coerceAtLeast(0)
         val world = intent.getBooleanExtra("world", false)
         val action = intent.getStringExtra(ACTION)
-        val targets = if (action == "clock") AlarmClockApps.targets(this)
-            else listOf(TapActions.customTarget(this, id, world, action))
+        val targets = when (action) {
+            "clock" -> AlarmClockApps.targets(this)
+            "calendar" -> listOf(TapActions.calendarTarget())
+            else -> listOf(TapActions.customTarget(this, id, world, action))
+        }
         for (target in targets) {
             try {
                 startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

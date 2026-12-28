@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Fahrenheit (°F)</string>
     <string name="data_privacy">Data and privacy</string>
     <string name="about_app">About</string>
+    <string name="project_github">Project on GitHub</string>
+    <string name="report_issue">Report an issue</string>
+    <string name="releases">Releases</string>
+    <string name="licenses">Licenses</string>
+    <string name="link_unavailable">Could not open the link.</string>
     <string name="app_description">Clock and world clock widgets for your home screen.</string>
     <string name="app_version_format">Version %1$s</string>
     <string name="new_clock">New clock</string>

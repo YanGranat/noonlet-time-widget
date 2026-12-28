@@ -75,7 +75,9 @@ class WeatherHttpTest {
             "Sun Nov 6 08:51:37 1994")) {
             assertEquals(date + 86_520_000, WeatherHttp.retryAt(header, date, date + 86_400_000))
         }
-        assertEquals(Long.MAX_VALUE, WeatherHttp.retryAt("999999999999999999999999", date, date))
+        for (value in listOf("86400", "86401", "999999999999999999999999", "Sun, 13 Nov 1994 08:49:37 GMT"))
+            assertEquals(date + 86_400_000, WeatherHttp.retryAt(value, date, date))
+        assertEquals(Long.MAX_VALUE, WeatherHttp.retryAt("120", date, Long.MAX_VALUE - 10))
         for (header in listOf("", "-1", "+1", "1.5", "later"))
             assertEquals(0L, WeatherHttp.retryAt(header, date, date))
         assertEquals(date, WeatherHttp.retryAt("Sun, 06 Nov 1994 08:48:37 GMT", date, date))

@@ -199,7 +199,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun settingsContainsAppControlsAndAboutContainsOnlyItsThreeProductFields() {
+    fun settingsSeparatesAppControlsFromAboutLinks() {
         Robolectric.buildActivity(AppSettingsActivity::class.java).setup().visible().use { controller ->
             val root = layout(controller.get())
             for (tag in listOf("language-trigger", "app-theme", "data-privacy",
@@ -214,7 +214,15 @@ class AppNavigationTest {
                 root.findViewWithTag<TextView>("about-description").text.toString())
             assertTrue(root.findViewWithTag<TextView>("about-version").text.toString().startsWith("Version "))
             assertEquals(3, (root.findViewWithTag<View>("about-name").parent as ViewGroup).childCount)
-            assertNull(root.findViewWithTag<View>("action-licenses"))
+            for ((tag, path) in mapOf(
+                "action-github" to "", "action-report" to "/issues/new", "action-releases" to "/releases",
+                "action-licenses" to "/tree/main/app/src/main/assets/licenses",
+            )) {
+                root.findViewWithTag<View>(tag).performClick()
+                val target = Shadows.shadowOf(controller.get()).nextStartedActivity
+                assertEquals(Intent.ACTION_VIEW, target.action)
+                assertEquals("https://github.com/YanGranat/noonlet-time-widget$path", target.dataString)
+            }
             assertNull(root.findViewWithTag<View>("data-privacy"))
         }
     }

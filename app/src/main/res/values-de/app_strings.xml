@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Fahrenheit (°F)</string>
     <string name="data_privacy">Daten und Datenschutz</string>
     <string name="about_app">Info</string>
+    <string name="project_github">Projekt auf GitHub</string>
+    <string name="report_issue">Problem melden</string>
+    <string name="releases">Versionen</string>
+    <string name="licenses">Lizenzen</string>
+    <string name="link_unavailable">Der Link konnte nicht geöffnet werden.</string>
     <string name="app_description">Uhr- und Weltuhr-Widgets für den Startbildschirm.</string>
     <string name="app_version_format">Version %1$s</string>
     <string name="new_clock">Neue Uhr</string>

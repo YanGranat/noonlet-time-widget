@@ -36,25 +36,13 @@ object TapActions {
 
     fun pending(context: Context, id: Int, world: Boolean, action: String?): PendingIntent? {
         if (action == "none") return null
-        var intent =
-            when {
-                action == "calendar" ->
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(
-                            "content://com.android.calendar/time/${System.currentTimeMillis()}",
-                        ),
-                    )
-                action == "clock" || isCustomApp(action) ->
-                    Intent(context, WidgetTapActivity::class.java)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                        .putExtra("world", world)
-                        .putExtra(WidgetTapActivity.ACTION, action)
-                else -> editor(context, id, world)
-            }
-        if (action != "clock" && !isCustomApp(action) &&
-            intent.resolveActivity(context.packageManager) == null)
-            intent = editor(context, id, world)
+        val intent =
+            if (action == "clock" || action == "calendar" || isCustomApp(action))
+                Intent(context, WidgetTapActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .putExtra("world", world)
+                    .putExtra(WidgetTapActivity.ACTION, action)
+            else editor(context, id, world)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val code = 31 * id + (if (world) 1 else 0) + (action?.hashCode() ?: 0)
         return PendingIntent.getActivity(
@@ -64,6 +52,9 @@ object TapActions {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
+
+    internal fun calendarTarget(time: Long = System.currentTimeMillis()): Intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/$time"))
 
     internal fun customTarget(context: Context, id: Int, world: Boolean, action: String?): Intent {
         val target = appComponent(action)

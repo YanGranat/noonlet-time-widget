@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Fahrenheit (°F)</string>
     <string name="data_privacy">Dane i prywatność</string>
     <string name="about_app">O aplikacji</string>
+    <string name="project_github">Projekt w serwisie GitHub</string>
+    <string name="report_issue">Zgłoś problem</string>
+    <string name="releases">Wersje</string>
+    <string name="licenses">Licencje</string>
+    <string name="link_unavailable">Nie udało się otworzyć linku.</string>
     <string name="app_description">Widżety zegara i czasu na świecie na ekran główny.</string>
     <string name="app_version_format">Wersja %1$s</string>
     <string name="new_clock">Nowy zegar</string>

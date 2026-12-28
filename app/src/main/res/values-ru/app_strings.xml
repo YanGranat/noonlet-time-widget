@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Фаренгейт (°F)</string>
     <string name="data_privacy">Данные и конфиденциальность</string>
     <string name="about_app">О приложении</string>
+    <string name="project_github">Проект на GitHub</string>
+    <string name="report_issue">Сообщить о проблеме</string>
+    <string name="releases">Версии приложения</string>
+    <string name="licenses">Лицензии</string>
+    <string name="link_unavailable">Не удалось открыть ссылку.</string>
     <string name="app_description">Виджеты часов и мирового времени для рабочего стола.</string>
     <string name="app_version_format">Версия %1$s</string>
     <string name="new_clock">Новые часы</string>

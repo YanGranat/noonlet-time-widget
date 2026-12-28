@@ -29,6 +29,19 @@ object WidgetRenderer {
     fun world(context: Context, id: Int) =
         responsive(context, id, true, WidgetSettingsStore.load(context, id, true))
 
+    internal fun pinPreview(
+        context: Context, world: Boolean, settings: WidgetSettings, size: WidgetSize,
+    ): RemoteViews {
+        val batch = WidgetRenderBatch(context, -1, world, settings, false, pinPreview = true)
+        val width = size.width.toFloat()
+        val height = size.height.toFloat()
+        fun at(w: Float) = render(context, world, settings, w, height, batch).apply {
+            if (!world) setInt(R.id.widget_root, "setBackgroundColor", -0x707e5b)
+        }
+        if (Build.VERSION.SDK_INT < 31) return at(width * if (world) .8f else .7f)
+        return RemoteViews(listOf(.8f, .9f, 1f).associate { SizeF(width * it, height) to at(width * it) })
+    }
+
     /** Renders the current draft without saving a temporary widget ID. */
     fun preview(
         context: Context,
@@ -282,7 +295,7 @@ object WidgetRenderer {
         batch: WidgetRenderBatch,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.world_widget)
-        val configured = settings.cities.orEmpty().ifEmpty { arrayOf("America/Los_Angeles") }
+        val configured = settings.cities.orEmpty().ifEmpty { arrayOf("Europe/London") }
         val count = minOf(4, configured.size)
         val geometry = worldGeometry(count, width, height)
         val list = geometry.list
@@ -486,16 +499,16 @@ object WidgetRenderer {
             timePattern,
             settings.fontFamily,
             settings.fontWeight,
-            batch.fontScope,
+            batch,
         )
-        val offset = offsetLabel(timeZone, TimeZone.getDefault(), System.currentTimeMillis())
+        val offset = offsetLabel(timeZone, TimeZone.getDefault(), batch.renderedAt)
         var datePattern =
             if (batch.localizedDateSymbols()) {
-                if (list) "MMM d EEEE" else "EEE"
+                if (list) batch.worldDatePattern else "EEE"
             } else {
                 if (list) "dd.MM" else "d"
             }
-        datePattern += (if (list) "', " else "'  ") + offset.replace("'", "''") + "'"
+        if (offset.isNotEmpty()) datePattern += (if (list) ", " else "  ") + offset
         var dateSize = maxOf(8 / scale, minOf((if (list) 12 else 14) / scale, nameSize * .82f))
         dateSize =
             fitPattern(
@@ -523,7 +536,7 @@ object WidgetRenderer {
             datePattern,
             settings.fontFamily,
             settings.fontWeight,
-            batch.fontScope,
+            batch,
         )
         card.setViewVisibility(R.id.city_date, if (showDate) View.VISIBLE else View.GONE)
         val horizontalPadding = px(context, if (timeOnly) 2 else horizontalPaddingDp)
@@ -575,6 +588,7 @@ object WidgetRenderer {
     /** Relative UTC offsets include non-integral zones and use current DST rules. */
     fun offsetLabel(there: TimeZone, here: TimeZone, now: Long): String {
         val minutes = (there.getOffset(now) - here.getOffset(now)) / 60000
+        if (minutes == 0) return ""
         val absolute = abs(minutes)
         return (if (minutes < 0) "−" else "+") +
             String.format(

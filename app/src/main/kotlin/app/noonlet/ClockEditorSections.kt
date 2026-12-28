@@ -270,15 +270,17 @@ internal class ClockEditorSections(private val host: EditorHost, private val con
             date,
             host.ui.tr(R.string.date_format),
             host.session.settings.dateFormat,
-            arrayOf<String>(
+            listOf(
+                ClockPattern.localDate(AppLocales.phoneLocale(host.activity)),
                 "EEE, d MMM",
+                "EEE, MMM d",
                 "EEEE, d MMMM",
                 "d MMMM",
                 "dd.MM.yyyy",
                 "EEE, dd.MM",
                 "yyyy-MM-dd",
                 "MMM d",
-            ),
+            ).distinct().toTypedArray(),
             { value -> host.session.settings.dateFormat = value },
         )
         host.ui.divider(date)

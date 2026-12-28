@@ -94,8 +94,12 @@ object WidgetSettingsStore {
     fun loadUnplaced(context: Context, world: Boolean): WidgetSettings =
         load(context, 0, world).also { settings ->
             val stored = drafts(context)
-            if (stored.contains(draftPrefix(world) + "state"))
+            if (stored.contains(draftPrefix(world) + "state")) {
                 SettingsCodec.loadInto(settings, stored, draftPrefix(world))
+            } else if (preferences(context).all.keys.none { it.startsWith(prefix(0, world)) }) {
+                if (world) settings.cities = CityCatalog.initialCities()
+                else settings.dateFormat = ClockPattern.localDate(AppLocales.phoneLocale(context))
+            }
         }
 
     fun saveUnplaced(context: Context, world: Boolean, settings: WidgetSettings) =

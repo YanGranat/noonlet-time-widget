@@ -133,6 +133,23 @@ class WeatherRenderingTest {
     }
 
     @Test
+    fun wideWidgetsKeepLocalizedCloudAndSnowDescriptionsWithTheTemperature() {
+        for (language in listOf("ru", "uk")) {
+            AppLocales.setLanguage(application, language)
+            for ((code, label) in listOf(2 to R.string.weather_partly_cloudy, 85 to R.string.weather_snow_showers)) {
+                val context = fixture(code, -13.0)
+                val root = render(context, settings().apply { timeFormat = "HH:mm" }, 328)
+                val caption = root.findViewById<TextView>(R.id.weather_caption)
+                val description = AppLocales.text(context, label)
+                assertTrue("Expected $description in ${caption.text}", caption.text.contains(description))
+                assertTrue(caption.text.endsWith("-13°C"))
+                assertEquals(0, caption.layout.getEllipsisCount(0))
+                assertTrue(bounds(root, R.id.clock_time).right <= bounds(root, R.id.weather_caption).left)
+            }
+        }
+    }
+
+    @Test
     fun offsetAlarmFitsWithoutResizingClockOrWeather() {
         val context = fixture()
         val settings = settings().apply {

@@ -40,7 +40,8 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
         if (choosing || task != null || importText != null) return
         launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/*", "application/octet-stream"))
         }, IMPORT)
     }
 

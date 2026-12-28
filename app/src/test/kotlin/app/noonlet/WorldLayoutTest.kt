@@ -118,7 +118,11 @@ class WorldLayoutTest {
                 )
                 assertEquals(View.VISIBLE, date.getVisibility())
                 assertEquals(0, date.getLayout().getEllipsisCount(0))
-                assertTrue(date.getText().toString().contains(" "))
+                val format = (date as android.widget.TextClock).format24Hour.toString()
+                val expected = android.text.format.DateFormat.getBestDateTimePattern(AppLocales.phoneLocale(context), "EEEEMMMd")
+                assertTrue(format, format.startsWith(expected))
+                assertTrue(date.text.isNotBlank())
+                assertFalse(date.text.endsWith("+00"))
             }
             val dividers: MutableList<View> = WidgetTestViews.find(root, R.id.world_list_divider)
             assertEquals(
@@ -358,7 +362,7 @@ class WorldLayoutTest {
                     (date as android.widget.TextClock)
                         .getFormat24Hour()
                         .toString()
-                        .contains("EEEE"),
+                        .let { "EEEE" in it || "cccc" in it },
                 )
                 assertTrue(
                     "Russian city names retain their actual letters",

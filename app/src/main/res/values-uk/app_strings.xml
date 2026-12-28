@@ -11,6 +11,11 @@
     <string name="temperature_fahrenheit">Фаренгейт (°F)</string>
     <string name="data_privacy">Дані та конфіденційність</string>
     <string name="about_app">Про застосунок</string>
+    <string name="project_github">Проєкт на GitHub</string>
+    <string name="report_issue">Повідомити про проблему</string>
+    <string name="releases">Версії застосунку</string>
+    <string name="licenses">Ліцензії</string>
+    <string name="link_unavailable">Не вдалося відкрити посилання.</string>
     <string name="app_description">Віджети годинника та світового часу для головного екрана.</string>
     <string name="app_version_format">Версія %1$s</string>
     <string name="new_clock">Новий годинник</string>

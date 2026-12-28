@@ -20,6 +20,7 @@ internal class WidgetRenderBatch(
     val fontScope: WidgetFont.Scope = WidgetFont.Scope.PORTABLE,
     resolvedPhoneLocale: Locale? = null,
     alarmPresentation: AlarmPresentation? = null,
+    val pinPreview: Boolean = false,
 ) {
     var naturalSizes: MutableSet<SizeF>? = null
 
@@ -82,6 +83,10 @@ internal class WidgetRenderBatch(
                     if (AppLocales.language(context) == "system") phoneLocale() else null,
                 )
                 .also { resourceLocale = it }
+
+    val worldDatePattern by lazy(LazyThreadSafetyMode.NONE) {
+        ClockPattern.localDate(phoneLocale(), fullWeekday = true)
+    }
 
     fun localizedDateSymbols(): Boolean = resourceLocale().language == phoneLocale().language
 

@@ -53,6 +53,9 @@ class AppSettingsTransferTest {
             assertTrue(root.findViewWithTag<View>("import-settings").performClick())
             val request = Shadows.shadowOf(activity).nextStartedActivityForResult
             assertEquals(Intent.ACTION_OPEN_DOCUMENT, request.intent.action)
+            val filters = request.intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)!!
+            for (type in listOf("application/json", "application/octet-stream", "text/plain"))
+                assertTrue(type, filters.any { android.content.ClipDescription.compareMimeTypes(type, it) })
             root.findViewWithTag<View>("import-settings").performClick()
             assertNull(Shadows.shadowOf(activity).nextStartedActivityForResult)
             Shadows.shadowOf(activity).receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(uri))

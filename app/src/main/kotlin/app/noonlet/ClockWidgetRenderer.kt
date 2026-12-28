@@ -213,8 +213,8 @@ internal object ClockWidgetRenderer {
         views.setTextViewTextSize(R.id.clock_date, TypedValue.COMPLEX_UNIT_SP, primary.dateSize)
         views.setTextViewTextSize(R.id.clock_alarm, TypedValue.COMPLEX_UNIT_SP, alarmSize)
         val zone = settings.zoneId.takeIf(String::isNotEmpty)?.let { settings.effectiveZone() }
-        setClock(context, views, R.id.clock_time, zone, timeFormat, settings.fontFamily, settings.timeFontWeight, batch.fontScope)
-        setClock(context, views, R.id.clock_date, zone, dateFormat, settings.fontFamily, settings.dateFontWeight, batch.fontScope)
+        setClock(context, views, R.id.clock_time, zone, timeFormat, settings.fontFamily, settings.timeFontWeight, batch)
+        setClock(context, views, R.id.clock_date, zone, dateFormat, settings.fontFamily, settings.dateFontWeight, batch)
         views.setTextViewText(R.id.clock_alarm, WidgetFont.styled(context, batch.alarm, settings.fontFamily,
             settings.fontWeight, batch.fontScope))
         views.setContentDescription(R.id.clock_alarm, if (alarm != null)

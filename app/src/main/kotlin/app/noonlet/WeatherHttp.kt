@@ -24,7 +24,8 @@ internal class WeatherHttp(
         val url = URL(address)
         require(url.protocol == "https")
         synchronized(deferred) {
-            deferred.entries.removeAll { it.value <= now() }
+            val time = now()
+            deferred.entries.removeAll { !isPending(it.value, time) }
             deferred[url.host]?.let { throw WeatherRetry(it) }
         }
         val started = elapsed()
@@ -75,7 +76,11 @@ internal class WeatherHttp(
     }
 
     companion object {
+        private const val MAX_RETRY_DELAY = 24 * 60 * 60_000L
         val shared = WeatherHttp()
+
+        fun isPending(until: Long, time: Long): Boolean =
+            until > time && until - time in 1..MAX_RETRY_DELAY
 
         internal fun retryAt(header: String?, serverDate: Long, time: Long): Long {
             val value = header?.trim()?.takeIf { it.isNotEmpty() && it.length <= 128 } ?: return 0
@@ -93,7 +98,8 @@ internal class WeatherHttp(
                 } ?: return 0
                 (parsed - (serverDate.takeIf { it > 0 } ?: time)).coerceAtLeast(0)
             }
-            return if (delay > Long.MAX_VALUE - time) Long.MAX_VALUE else time + delay
+            val bounded = minOf(delay, MAX_RETRY_DELAY)
+            return if (time > Long.MAX_VALUE - bounded) Long.MAX_VALUE else time + bounded
         }
     }
 }

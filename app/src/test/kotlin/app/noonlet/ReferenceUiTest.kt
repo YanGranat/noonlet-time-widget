@@ -295,12 +295,13 @@ class ReferenceUiTest {
                             AppLocales.text(activity, R.string.phone_date_language_hint),
                         ),
                     )
-                    choose(picker, 3)
+                    val adapter = picker.listView.adapter
+                    choose(picker, (0 until adapter.count).first { adapter.getItem(it).toString().startsWith("dd.MM.yyyy ") })
                     assertEquals("dd.MM.yyyy", config(activity).dateFormat)
 
                     root = layout(activity, 400, 850)
                     tap(root, "Формат даты")
-                    choose(latestDialog(), 7)
+                    latestDialog().let { choose(it, it.listView.count - it.listView.footerViewsCount - 1) }
                     val custom: AlertDialog = latestDialog()
                     val format: EditText? =
                         first(requireNotNull(custom.window).getDecorView(), EditText::class.java)
@@ -354,6 +355,7 @@ class ReferenceUiTest {
                     latestDialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
                     Shadows.shadowOf(Looper.getMainLooper()).idle()
                     val expected: WidgetSettings = WidgetSettings.defaults(false)
+                    expected.dateFormat = android.text.format.DateFormat.getBestDateTimePattern(AppLocales.phoneLocale(context), "EEEMMMd")
                     expected.advancedTap = true
                     expected.dateTapAction = "none"
                     expected.zoneId = "Asia/Kathmandu"
@@ -697,8 +699,9 @@ class ReferenceUiTest {
                     val date: AlertDialog = latestDialog()
                     val nativeClock: android.widget.TextClock = android.widget.TextClock(context)
                     nativeClock.setTimeZone("America/Los_Angeles")
-                    nativeClock.setFormat12Hour("EEE, d MMM")
-                    nativeClock.setFormat24Hour("EEE, d MMM")
+                    val pattern = android.text.format.DateFormat.getBestDateTimePattern(AppLocales.phoneLocale(context), "EEEMMMd")
+                    nativeClock.format12Hour = pattern
+                    nativeClock.format24Hour = pattern
                     val dateChoice: String = date.getListView().getAdapter().getItem(0).toString()
                     assertTrue(
                         dateChoice + " differs from native " + nativeClock.getText(),
@@ -733,7 +736,7 @@ class ReferenceUiTest {
                 { controller ->
                     val activity: MainActivity = controller.get()
                     tap(layout(activity, 400, 850), "Date format")
-                    choose(latestDialog(), 7)
+                    latestDialog().let { choose(it, it.listView.count - it.listView.footerViewsCount - 1) }
                     var date: AlertDialog = latestDialog()
                     var input: EditText? =
                         first(requireNotNull(date.window).getDecorView(), EditText::class.java)
@@ -747,7 +750,7 @@ class ReferenceUiTest {
                     assertEquals("'YYYY' yyyy-MM-dd", config(activity).dateFormat)
 
                     tap(layout(activity, 400, 850), "Date format")
-                    choose(latestDialog(), 7)
+                    latestDialog().let { choose(it, it.listView.count - it.listView.footerViewsCount - 1) }
                     date = latestDialog()
                     input = first(requireNotNull(date.window).getDecorView(), EditText::class.java)
                     input!!.setText("ccccc LLLLL 'o''clock'")

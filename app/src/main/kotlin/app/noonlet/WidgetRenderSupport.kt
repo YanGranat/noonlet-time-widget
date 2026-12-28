@@ -18,12 +18,17 @@ internal fun setClock(
     pattern: String,
     family: String,
     weight: Int,
-    fontScope: WidgetFont.Scope,
+    batch: WidgetRenderBatch,
 ) {
     views.setString(view, "setTimeZone", zone)
-    val styled = WidgetFont.styled(context, pattern, family, weight, fontScope)
+    val styled = WidgetFont.styled(context, pattern, family, weight, batch.fontScope)
     views.setCharSequence(view, "setFormat12Hour", styled)
     views.setCharSequence(view, "setFormat24Hour", styled)
+    // Some launchers draw the confirmation preview before TextClock attaches.
+    if (batch.pinPreview) {
+        val text = batch.clockText(pattern, zone?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault())
+        views.setTextViewText(view, WidgetFont.styled(context, text, family, weight, batch.fontScope))
+    }
 }
 
 internal fun px(context: Context, dp: Float) =

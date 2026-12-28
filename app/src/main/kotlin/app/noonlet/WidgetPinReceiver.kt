@@ -55,8 +55,7 @@ class WidgetPinReceiver : BroadcastReceiver() {
 
         internal fun preview(context: Context, world: Boolean, settings: WidgetSettings,
             size: WidgetSize): RemoteViews =
-            WidgetRenderer.preview(context, -1, world, settings, size.width.toFloat(), size.height.toFloat())
-                .apply { setInt(R.id.widget_root, "setBackgroundColor", if (world) -0xcfcfc9 else -0x707e5b) }
+            WidgetRenderer.pinPreview(context, world, settings, size)
 
         fun observe(listener: Runnable) {
             synchronized(listeners) { listeners += listener }

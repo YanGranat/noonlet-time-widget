@@ -67,6 +67,23 @@ class WeatherRetryStateTest {
         context.noBackupFilesDir.deleteRecursively()
     }
 
+    @Test fun clockRollbackInvalidatesExcessiveDelaysInMemoryAndOnDisk() {
+        val context = isolated()
+        try {
+            var time = 1_860_000_000_000L
+            val client = weatherClient { throw WeatherRetry(time + 60_000) }
+            fun store() = WeatherStore(context, Executor { it.run() }, client, now = { time })
+            val first = store()
+            first.refresh(request()).join()
+            assertEquals(60_000L, store().retryDelay())
+            time -= 86_400_000L
+            assertEquals(0L, first.retryDelay())
+            assertEquals(0L, store().retryDelay())
+        } finally {
+            context.noBackupFilesDir.deleteRecursively()
+        }
+    }
+
     private fun isolated(): Context {
         val base = RuntimeEnvironment.getApplication() as Context
         val directory = File(base.cacheDir, "weather-retry-${java.util.UUID.randomUUID()}").apply { mkdirs() }

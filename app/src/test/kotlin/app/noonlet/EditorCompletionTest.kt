@@ -235,8 +235,13 @@ class EditorCompletionTest {
                     assertEquals(BaseWidgetProvider.component(context, world, size), pending.provider)
                     val preview = requireNotNull(pending.extras.getParcelable<android.widget.RemoteViews>(
                         AppWidgetManager.EXTRA_APPWIDGET_PREVIEW)).apply(context, android.widget.FrameLayout(context))
-                    assertEquals(255, android.graphics.Color.alpha(
-                        (preview.background as android.graphics.drawable.ColorDrawable).color))
+                    if (world) {
+                        assertNull(preview.background)
+                        assertNotNull(preview.findViewById<View>(R.id.card_background))
+                    } else {
+                        assertEquals(255, android.graphics.Color.alpha(
+                            (preview.background as android.graphics.drawable.ColorDrawable).color))
+                    }
                     val home = WidgetRenderer.preview(context, -1, world, activity.session.settings,
                         size.width.toFloat(), size.height.toFloat()).apply(context, android.widget.FrameLayout(context))
                     assertNull(home.background)

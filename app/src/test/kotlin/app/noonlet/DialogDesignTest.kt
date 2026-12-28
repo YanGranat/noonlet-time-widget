@@ -164,7 +164,7 @@ class DialogDesignTest {
                             Shadows.shadowOf(Looper.getMainLooper()).idle()
                         }
                         tap(activity, if (language == 0) "Date format" else "Формат даты")
-                        choose(latest(), 7)
+                        latest().let { choose(it, it.listView.count - it.listView.footerViewsCount - 1) }
                         dialog = latest()
                         assertAppearance(dialog)
                         dialog.dismiss()
@@ -250,7 +250,7 @@ class DialogDesignTest {
                     val activity: MainActivity = controller.get()
                     layout(requireNotNull(activity.window).getDecorView(), 400, 850)
                     tap(activity, "Date format")
-                    choose(latest(), 7)
+                    latest().let { choose(it, it.listView.count - it.listView.footerViewsCount - 1) }
                     checkInput(latest(), "custom-format")
                     tap(activity, "Clock color")
                     checkInput(latest(), "color")

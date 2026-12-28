@@ -262,6 +262,7 @@ class EditorSession(context: Context, intent: Intent, state: Bundle?) {
         val current = settings
         settings =
             WidgetSettings.defaults(world).also {
+                if (!world) it.dateFormat = ClockPattern.localDate(AppLocales.phoneLocale(context))
                 it.zoneId = current.zoneId
                 it.cities = current.cities.clone()
                 it.weatherEnabled = current.weatherEnabled

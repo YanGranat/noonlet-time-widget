@@ -184,7 +184,7 @@
     <string name="weather_search_failed">Пошук місць недоступний. Спробуйте ще раз.</string>
     <string name="weather_clear">Ясно</string>
     <string name="weather_mainly_clear">Малохмарно</string>
-    <string name="weather_partly_cloudy">Хмарно</string>
+    <string name="weather_partly_cloudy">Мінлива хмарність</string>
     <string name="weather_overcast">Похмуро</string>
     <string name="weather_fog">Туман</string>
     <string name="weather_drizzle">Мряка</string>
@@ -193,7 +193,7 @@
     <string name="weather_snow">Сніг</string>
     <string name="weather_snow_grains">Снігові зерна</string>
     <string name="weather_rain_showers">Короткочасний дощ</string>
-    <string name="weather_snow_showers">Снігові заряди</string>
+    <string name="weather_snow_showers">Зливовий сніг</string>
     <string name="weather_thunderstorm">Гроза</string>
     <string name="weather_thunderstorm_hail">Гроза з градом</string>
     <string name="weather_settings_unavailable">Налаштування Android недоступні</string>

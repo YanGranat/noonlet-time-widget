@@ -15,6 +15,19 @@ object ClockPattern {
     private const val TOKENS = "acdEHhKkLMmsyz"
     private val PATTERN_SAMPLES = LinkedHashMap<List<String>, Array<String>>(8, .75f, true)
 
+    fun localDate(locale: Locale, fullWeekday: Boolean = false): String {
+        val skeleton = if (fullWeekday) "EEEEMMMd" else "EEEMMMd"
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
+        // ICU permits unquoted non-ASCII letters such as month and day suffixes.
+        return buildString {
+            var quoted = false
+            for (ch in pattern) {
+                if (ch == '\'') quoted = !quoted
+                if (!quoted && ch.isLetter() && ch !in TOKENS) append("'$ch'") else append(ch)
+            }
+        }
+    }
+
     fun validate(pattern: String?): Boolean {
         if (pattern == null || pattern.trim { it <= ' ' }.isEmpty() || pattern.length > 96)
             return false

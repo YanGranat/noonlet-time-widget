@@ -141,7 +141,12 @@ class AppPickerTest {
                         1,
                         formatReads,
                     )
-                    assertEquals(8, formats.getListView().getCount())
+                    val choices = formats.listView.adapter
+                    val patterns = (0 until choices.count).map { choices.getItem(it).toString().substringBefore("   ·") }
+                    assertEquals(patterns.distinct(), patterns)
+                    assertTrue("EEE, MMM d" in patterns)
+                    assertTrue("EEE, d MMM" in patterns)
+                    assertTrue(context.getString(R.string.custom_format) in patterns)
                     formats.dismiss()
                 },
             )

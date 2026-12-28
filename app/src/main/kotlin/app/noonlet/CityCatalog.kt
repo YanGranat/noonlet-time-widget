@@ -117,6 +117,15 @@ object CityCatalog {
         }
     }
 
+    internal fun initialCities(): Array<String> {
+        val local = when (val zone = selectionKey(ZoneId.systemDefault().id)) {
+            "Etc/UTC", "Etc/GMT", "GMT", "Z" -> "UTC"
+            else -> zone
+        }
+        val second = if (local == "Europe/London") "America/New_York" else "Europe/London"
+        return arrayOf(local, second)
+    }
+
     fun timeZoneId(selectionId: String): String =
         when {
             selectionId in namedPlaces -> namedPlaces.getValue(selectionId).place.zoneId

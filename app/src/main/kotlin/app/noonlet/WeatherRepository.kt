@@ -205,7 +205,7 @@ internal class WeatherStore(
                 return current.result.thenApply { value -> value }
             }
             val before = state(request)
-            if (retryNotBefore > now()) return CompletableFuture.completedFuture(before)
+            if (retryDelayLocked() > 0) return CompletableFuture.completedFuture(before)
             if (
                 !forceRefresh &&
                     (!request.useDevice || foreground == null) &&
@@ -347,9 +347,16 @@ internal class WeatherStore(
     }
 
     fun shouldRetry(request: WeatherRequest): Boolean =
-        synchronized(lock) { load(); request.enabled && (errors[request.key]?.retry == true || retryNotBefore > now()) }
+        synchronized(lock) { load(); request.enabled && (errors[request.key]?.retry == true || retryDelayLocked() > 0) }
 
-    fun retryDelay(): Long = synchronized(lock) { load(); (retryNotBefore - now()).coerceAtLeast(0) }
+    fun retryDelay(): Long = synchronized(lock) { load(); retryDelayLocked() }
+
+    private fun retryDelayLocked(): Long {
+        val time = now()
+        if (WeatherHttp.isPending(retryNotBefore, time)) return retryNotBefore - time
+        retryNotBefore = 0
+        return 0
+    }
 
     private fun fetch(place: WeatherPlace, operation: Refresh): CompletableFuture<WeatherSnapshot> {
         val result: CompletableFuture<WeatherSnapshot>
@@ -418,7 +425,7 @@ internal class WeatherStore(
                 atomic.delete()
                 return
             }
-            retryNotBefore = saved.optLong("retryNotBefore", 0).coerceAtLeast(0)
+            retryNotBefore = saved.optLong("retryNotBefore", 0).takeIf { WeatherHttp.isPending(it, now()) } ?: 0
             for (index in 0 until minOf(entries.length(), 16)) runCatching {
                 val data = entries.getJSONObject(index)
                 val place = WeatherPlace.decode(data.getString("place")) ?: return@runCatching

@@ -167,13 +167,16 @@ internal object WeatherWidgetRenderer {
         val iconGap = if (inline && icon != 0) baseIcon + 6 + settings.weatherIconGap else 0f
         val fullWidth = textWidth(fullCaption)
         val textLimit = maxOf(1f, panelLimit - iconGap)
-        val caption = if (!stacked && fullWidth <= textLimit) fullCaption else temperature
+        val canFitText = !inline && width >= 245f && context.resources.configuration.fontScale <= 1f
+        val showCondition = !stacked && fullWidth * (if (canFitText) .88f else 1f) <= textLimit
+        val caption = if (showCondition) fullCaption else temperature
         val stale = state.status == WeatherStatus.STALE || !snapshot.fresh(now)
         val staleLabel =
             if (stale) AppLocales.text(context, locale, R.string.weather_stale_short) else ""
         val captionWidth = textWidth(caption)
         val panelWidth =
             if (inline) textLimit
+            else if (showCondition) maxOf(minimumColumnWidth, minOf(captionWidth, textLimit))
             else maxOf(minimumColumnWidth, captionWidth).coerceAtMost(maxOf(1f, width - gap - 1))
         val ratio = minOf(1f, panelWidth / maxOf(1f, captionWidth))
         val fittedSize =
