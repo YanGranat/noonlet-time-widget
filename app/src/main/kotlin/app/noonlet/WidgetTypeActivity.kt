@@ -4,7 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 
-internal class WidgetTypeActivity : AppScreenActivity() {
+internal class WidgetTypeActivity : WidgetGalleryActivity() {
     override val titleResource = R.string.add_widget
 
     override fun buildContent(parent: LinearLayout) {

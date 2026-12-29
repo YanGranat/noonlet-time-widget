@@ -45,6 +45,7 @@ class CitySelectionTest {
         context.getSharedPreferences("MainActivity", 0).edit().clear().commit()
         context.getSharedPreferences("widget_drafts", 0).edit().clear().commit()
         CityCatalog.prepare(context, Locale.ENGLISH).get(30, java.util.concurrent.TimeUnit.SECONDS)
+        CityCatalog.prepare(context, Locale.forLanguageTag("ru")).get(30, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     @Test

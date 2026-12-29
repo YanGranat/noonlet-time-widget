@@ -13,7 +13,7 @@ internal object PreviewClockFormatter {
     private val formatters = LruCache<FormatKey, ClockPattern.Formatter>(32)
     fun localize(view: View, timestamp: Long, phoneLocale: Locale): Boolean {
         var seconds = false
-        if (view is TextClock) {
+        if (view is TextClock && view.visibility == View.VISIBLE) {
             val format = view.format24Hour ?: view.format12Hour
             if (format != null) {
                 seconds = ClockPattern.hasSeconds(format)

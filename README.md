@@ -4,18 +4,18 @@ Home-screen clock widgets for Android 8.0 and later.
 
 [Download APK](https://github.com/YanGranat/noonlet-time-widget/releases/latest/download/Noonlet.apk)
 
-- **Clock:** time, date, the next system alarm and optional weather, with configurable typography, colors, spacing and tap actions.
-- **World clock:** up to four cities or single-timezone countries, with day/night colors and an adjustable rounded backdrop.
+- **Clock** shows the time and date, with optional weather and the next system alarm. Customize the text, colors, spacing and tap actions.
+- **World clock** compares up to four places. Choose cities or countries with a single time zone. Day and night colors change with each place’s local time.
 
 ![Noonlet clock and weather widgets, customization, and world time](docs/preview.png)
 
 [More screenshots](docs/screenshots/)
 
-Each widget has its own settings. Clocks tick inside the launcher using Android `TextClock`, without exact alarms. Optional weather uses Open-Meteo's non-commercial API and either the device location or a manually selected place. Clock and world-clock features work offline.
+Each widget has its own settings. Both clocks work offline and use Android’s `TextClock` in the launcher. Optional weather uses Open-Meteo’s non-commercial API.
 
 ## Use
 
-Install the APK, open your home screen's **Widgets** menu, and choose **Noonlet**. Settings apply automatically after placement. **Save changes** also saves and refreshes the selected widget, then returns to the home screen. Adding a widget from the app returns home after the launcher confirms placement. By default, clock taps open the system alarm screen and world-clock taps open widget settings.
+Install the APK, open Noonlet, choose **Clock** or **World clock**, then tap **Add to home screen**. You can also add a widget from the home screen’s **Widgets** menu.
 
 <p align="center">
   <a href="docs/demo.mp4">
@@ -23,11 +23,13 @@ Install the APK, open your home screen's **Widgets** menu, and choose **Noonlet*
   </a>
 </p>
 
-The editor offers 2 × 1, 4 × 1, 2 × 2 and 4 × 2 layouts. The selected layout sets the initial size requested when adding from the app. The home screen controls final placement and resizing.
+Choose a layout under the preview (2 × 1, 4 × 1, 2 × 2 or 4 × 2). The app requests that size when you add the widget. Your launcher controls placement and resizing.
 
-Export or import app and widget settings from **Settings**. Import updates matching widgets; other configurations appear in **My widgets** for placement.
+Open **My widgets** to edit a placed widget. Changes apply automatically. **Save changes** refreshes the widget and returns to the home screen. By default, tapping **Clock** opens system alarms and tapping **World clock** opens its editor.
 
-Weekday and month names in widgets follow the phone's language. Weather, day/night colors and time-difference labels refresh periodically and may be delayed by battery-saving modes. Device location is checked when you open Noonlet or refresh weather; while closed, weather uses the last detected place with location permission. A manual location works without location permission.
+Use **Settings** to export or import configurations. Import updates matching widgets. Other configurations appear in **My widgets** for placement.
+
+Weekday and month names follow the phone’s language. Weather, day/night colors and time differences refresh periodically. Battery restrictions can delay updates. Choose a weather location manually or grant approximate location access. Background updates use the last detected location while permission remains enabled.
 
 ## Build
 

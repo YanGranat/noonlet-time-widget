@@ -6,6 +6,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.content.res.ColorStateList
+import android.database.DataSetObserver
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
@@ -230,12 +231,22 @@ internal class AppDialogBuilder(context: Context) :
         }
         decor.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
+                private var adapter: ListAdapter? = null
+                private val changes = object : DataSetObserver() {
+                    override fun onChanged() = previous.fill(-1)
+                }
+
                 override fun onViewAttachedToWindow(view: View) {
+                    adapter = dialog.listView?.adapter
+                    adapter?.registerDataSetObserver(changes)
+                    previous.fill(-1)
                     if (stableSearchPosition) activityDecor?.viewTreeObserver?.addOnPreDrawListener(viewportListener)
                     update.run()
                 }
 
                 override fun onViewDetachedFromWindow(view: View) {
+                    adapter?.unregisterDataSetObserver(changes)
+                    adapter = null
                     if (stableSearchPosition) activityDecor?.viewTreeObserver?.let {
                         if (it.isAlive) it.removeOnPreDrawListener(viewportListener)
                     }

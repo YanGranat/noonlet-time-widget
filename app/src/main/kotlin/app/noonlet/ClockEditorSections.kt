@@ -178,7 +178,7 @@ internal class ClockEditorSections(private val host: EditorHost, private val con
             time,
             host.ui.tr(R.string.time_format),
             host.session.settings.timeFormat,
-            arrayOf<String>("HH:mm", "H:mm", "h:mm a", "hh:mm a", "HH:mm:ss", "h:mm:ss a"),
+            listOf("HH:mm", "H:mm", "h:mm a", "hh:mm a", "HH:mm:ss", "h:mm:ss a"),
             { value ->
                 host.session.settings.timeFormat = value
                 host.session.settings.hour24 = value.contains("H") || value.contains("k")
@@ -271,7 +271,6 @@ internal class ClockEditorSections(private val host: EditorHost, private val con
             host.ui.tr(R.string.date_format),
             host.session.settings.dateFormat,
             listOf(
-                ClockPattern.localDate(AppLocales.phoneLocale(host.activity)),
                 "EEE, d MMM",
                 "EEE, MMM d",
                 "EEEE, d MMMM",
@@ -280,7 +279,7 @@ internal class ClockEditorSections(private val host: EditorHost, private val con
                 "EEE, dd.MM",
                 "yyyy-MM-dd",
                 "MMM d",
-            ).distinct().toTypedArray(),
+            ),
             { value -> host.session.settings.dateFormat = value },
         )
         host.ui.divider(date)
@@ -382,7 +381,7 @@ internal class ClockEditorSections(private val host: EditorHost, private val con
             alarm,
             host.ui.tr(R.string.alarm_time_format),
             host.session.settings.alarmFormat,
-            arrayOf<String>("HH:mm", "h:mm a"),
+            listOf("HH:mm", "h:mm a"),
             { value -> host.session.settings.alarmFormat = value },
             false,
         )

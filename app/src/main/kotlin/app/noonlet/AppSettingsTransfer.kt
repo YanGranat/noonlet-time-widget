@@ -2,6 +2,7 @@ package app.noonlet
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -48,12 +49,21 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
     private fun launch(intent: Intent, request: Int) {
         choosing = true
         operation = request
-        try { activity.startActivityForResult(intent, request) }
-        catch (_: android.content.ActivityNotFoundException) {
-            choosing = false
-            exportText = null
-            toast(R.string.settings_file_error)
+        try {
+            activity.startActivityForResult(intent, request)
+        } catch (_: ActivityNotFoundException) {
+            failTransfer()
+        } catch (_: SecurityException) {
+            failTransfer()
         }
+    }
+
+    private fun failTransfer() {
+        choosing = false
+        pendingUri = null
+        exportText = null
+        operation = 0
+        toast(R.string.settings_file_error)
     }
 
     fun result(request: Int, result: Int, data: Intent?): Boolean {
@@ -81,6 +91,10 @@ internal class AppSettingsTransfer(private val activity: Activity, private val i
         if (uri != null && task == null && importText == null) {
             val resolver = activity.applicationContext.contentResolver
             val output = if (operation == EXPORT) exportText else null
+            if (operation != IMPORT && output == null) {
+                failTransfer()
+                return
+            }
             task = IO.submit {
                 val loaded = attempt {
                     if (output != null) {

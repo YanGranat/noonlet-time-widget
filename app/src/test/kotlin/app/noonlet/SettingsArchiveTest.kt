@@ -44,6 +44,27 @@ class SettingsArchiveTest {
                 configuration(WidgetSize.TWO_BY_ONE, 55, arrayOf("Asia/Tokyo")))))
     }
 
+    @Test fun exportPreservesAnAutomaticWorldClockLayoutUntilAnExplicitSizeIsSelected() {
+        val draft = WidgetSettings.defaults(true).apply {
+            cities = arrayOf("Europe/Lisbon", "Asia/Tokyo", "Europe/Paris")
+        }
+        WidgetSettingsStore.saveUnplaced(context, true, draft)
+        fun exportedSize() = SettingsArchive.capture(context).world.draft.size
+        assertEquals(WidgetSize.TWO_BY_TWO, exportedSize())
+        EditorPreferences(context).selectPreviewSize(true, WidgetSize.FOUR_BY_ONE.ordinal)
+        assertEquals(WidgetSize.FOUR_BY_ONE, exportedSize())
+    }
+
+    @Test fun aFullGroupCanRoundTripButExportRejectsMoreWidgetsThanImportSupports() {
+        val example = contents()
+        val widget = example.clock.widgets.first()
+        fun export(count: Int) = SettingsArchive.encode(
+            example.copy(clock = example.clock.copy(widgets = List(count) { widget })),
+        )
+        assertEquals(64, SettingsArchive.decode(export(64)).clock.widgets.size)
+        assertThrows(IllegalArgumentException::class.java) { export(65) }
+    }
+
     @Test fun roundTripIncludesApplicationBothDraftsAndEveryConfiguration() {
         val original = contents()
         val text = SettingsArchive.encode(original)
@@ -127,10 +148,22 @@ class SettingsArchiveTest {
         assertEquals(55, pending.last().configuration.settings.textSize)
         assertArrayEquals(arrayOf("Asia/Tokyo"), pending.last().configuration.settings.cities)
         val exported = SettingsArchive.encode(SettingsArchive.capture(context))
-        assertFalse(exported.contains("6540"))
-        assertFalse(exported.contains(pending.first().token))
-        assertEquals(4, SettingsArchive.decode(exported).clock.widgets.size)
-        assertEquals(3, SettingsArchive.decode(exported).world.widgets.size)
+        val decoded = SettingsArchive.decode(exported)
+        assertEquals(4, decoded.clock.widgets.size)
+        assertEquals(3, decoded.world.widgets.size)
+        assertTrue(pending.none { exported.contains(it.token) })
+        val document = JSONObject(exported)
+        for ((type, ids) in listOf("clock" to listOf(6540, 6541), "world" to listOf(6542))) {
+            val widgets = document.getJSONObject(type).getJSONArray("widgets")
+            val keys = setOf("size", "settings")
+            assertEquals(ids.size + 2, widgets.length())
+            val actual = (0 until widgets.length()).mapNotNull { index ->
+                val item = widgets.getJSONObject(index)
+                assertEquals(if (item.has("binding")) keys + "binding" else keys, item.keys().asSequence().toSet())
+                if (item.has("binding")) item.getString("binding") else null
+            }
+            assertEquals(ids.map { WidgetSettingsStore.identity(context, it, type == "world") }.sorted(), actual.sorted())
+        }
     }
 
     @Test fun importMatchesStableIdentityInsteadOfWidgetOrderOrReusedNumericIds() {

@@ -123,9 +123,10 @@ object WidgetRenderer {
         val radius = scaledWorldCornerRadius(geometry.baseRadius, settings.worldCardCornerScale)
         val backdropRadius = scaledWorldCornerRadius(
             geometry.baseRadius + geometry.inset, settings.worldBackdropCornerScale)
+        val renderedAt = System.currentTimeMillis()
         for (index in cards.indices) {
             val zone = TimeZone.getTimeZone(CityCatalog.timeZoneId(settings.cities[index]))
-            val day = isWorldDay(settings, Calendar.getInstance(zone).get(Calendar.HOUR_OF_DAY))
+            val day = isWorldDay(settings, zone, renderedAt)
             text[index] = worldTextColor(settings, day)
             background[index] = worldBackgroundColor(settings, day)
         }
@@ -180,53 +181,41 @@ object WidgetRenderer {
             else AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
         val batch = WidgetRenderBatch(context, id, world, settings, true)
         if (id >= 0 && Build.VERSION.SDK_INT >= 31) {
-            val sizes =
-                options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-            if (!sizes.isNullOrEmpty()) {
-                val unique = LinkedHashSet<SizeF>()
-                var minimumWidth = Float.POSITIVE_INFINITY
-                var minimumHeight = Float.POSITIVE_INFINITY
-                for (size in sizes) {
-                    if (
-                        size != null &&
-                            size.width > 0 &&
-                            size.height > 0 &&
-                            size.width.isFinite() &&
-                            size.height.isFinite()
-                    ) {
-                        unique += size
-                        minimumWidth = minOf(minimumWidth, size.width)
-                        minimumHeight = minOf(minimumHeight, size.height)
-                    }
+            val unique = LinkedHashSet<SizeF>()
+            var minimumWidth = Float.POSITIVE_INFINITY
+            var minimumHeight = Float.POSITIVE_INFINITY
+            options.forEachWidgetSize { size ->
+                unique += size
+                minimumWidth = minOf(minimumWidth, size.width)
+                minimumHeight = minOf(minimumHeight, size.height)
+            }
+            if (unique.isNotEmpty()) {
+                batch.naturalSizes = LinkedHashSet()
+                val dimensions = unique.toList()
+                val minimum = SizeF(minimumWidth, minimumHeight)
+                val includesMinimum = minimum in dimensions.take(16)
+                // A jointly minimum fallback must fit within the platform's sixteen layouts.
+                val sourceLimit = if (includesMinimum) 16 else 15
+                val layouts = LinkedHashMap<SizeF, RemoteViews>()
+                for (size in dimensions.take(sourceLimit)) layouts[size] =
+                    render(context, world, settings, size.width, size.height, batch)
+                if (!includesMinimum)
+                    layouts[minimum] =
+                        render(
+                            context,
+                            world,
+                            settings,
+                            minimum.width,
+                            minimum.height,
+                            batch,
+                        )
+                for (contentSize in batch.naturalSizes.orEmpty().toList()) {
+                    if (layouts.size == 16) break
+                    val size = SizeF(contentSize.width, maxOf(minimumHeight, contentSize.height))
+                    if (size !in layouts)
+                        layouts[size] = render(context, world, settings, size.width, size.height, batch)
                 }
-                if (unique.isNotEmpty()) {
-                    batch.naturalSizes = LinkedHashSet()
-                    val dimensions = unique.toList()
-                    val minimum = SizeF(minimumWidth, minimumHeight)
-                    val includesMinimum = minimum in dimensions.take(16)
-                    // A jointly minimum fallback must fit within the platform's sixteen layouts.
-                    val sourceLimit = if (includesMinimum) 16 else 15
-                    val layouts = LinkedHashMap<SizeF, RemoteViews>()
-                    for (size in dimensions.take(sourceLimit)) layouts[size] =
-                        render(context, world, settings, size.width, size.height, batch)
-                    if (!includesMinimum)
-                        layouts[minimum] =
-                            render(
-                                context,
-                                world,
-                                settings,
-                                minimum.width,
-                                minimum.height,
-                                batch,
-                            )
-                    for (contentSize in batch.naturalSizes.orEmpty().toList()) {
-                        if (layouts.size == 16) break
-                        val size = SizeF(contentSize.width, maxOf(minimumHeight, contentSize.height))
-                        if (size !in layouts)
-                            layouts[size] = render(context, world, settings, size.width, size.height, batch)
-                    }
-                    return RemoteViews(layouts)
-                }
+                return RemoteViews(layouts)
             }
         }
         val width =
@@ -400,7 +389,7 @@ object WidgetRenderer {
         val card = RemoteViews(context.packageName, layout)
         val zone = CityCatalog.timeZoneId(cityId)
         val timeZone = TimeZone.getTimeZone(zone)
-        val day = isWorldDay(settings, Calendar.getInstance(timeZone).get(Calendar.HOUR_OF_DAY))
+        val day = isWorldDay(settings, timeZone, batch.renderedAt)
         val text = worldTextColor(settings, day)
         if (list) {
             val background = worldCardBackground(true, rowIndex, rowCount, radius)
@@ -611,8 +600,15 @@ object WidgetRenderer {
 
     private fun opaqueRgb(color: Int) = 0xff000000.toInt() or (color and 0x00ffffff)
 
-    private fun isWorldDay(settings: WidgetSettings, hour: Int) =
-        settings.style == WorldClockStyle.LIGHT || settings.style == WorldClockStyle.AUTO && hour in 7 until 19
+    private fun isWorldDay(settings: WidgetSettings, zone: TimeZone, timestamp: Long) =
+        when (settings.style) {
+            WorldClockStyle.LIGHT -> true
+            WorldClockStyle.DARK -> false
+            WorldClockStyle.AUTO -> Calendar.getInstance(zone).run {
+                timeInMillis = timestamp
+                get(Calendar.HOUR_OF_DAY) in 7 until 19
+            }
+        }
 
     private fun worldTextColor(settings: WidgetSettings, day: Boolean) =
         if (day) settings.worldDayTextColor else settings.worldNightTextColor

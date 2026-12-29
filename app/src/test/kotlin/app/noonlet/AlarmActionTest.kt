@@ -38,6 +38,16 @@ class AlarmActionTest {
     }
 
     @Test
+    fun customTapTargetsRemainDistinctEvenWhenTheirNamesHaveTheSameHash() {
+        fun pending(name: String) = checkNotNull(TapActions.pending(
+            context, 602, false, TapActions.appAction(ComponentName("example.calendar", name)),
+        ))
+        val first = pending("example.calendar.Aa")
+        val second = pending("example.calendar.BB")
+        assertNotEquals(first, second)
+    }
+
+    @Test
     @Throws(Exception::class)
     fun publicSystemAlarmPageIsAnActivityPendingIntentAndOnlyShowsExistingAlarms() {
         val requested: Array<out String>? =

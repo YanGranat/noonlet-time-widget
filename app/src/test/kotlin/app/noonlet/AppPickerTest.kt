@@ -96,6 +96,33 @@ class AppPickerTest {
     }
 
     @Test
+    fun delayedResultsExpandLaidOutPicker() {
+        ControlledPackages.apps = (1..4).mapTo(ArrayList()) { app("org.example.app$it", "App $it") }
+        Robolectric.buildActivity(MainActivity::class.java).setup().visible().use { controller ->
+            ControlledPackages.blockNext()
+            val dialog = openApps(controller.get())
+            val window = requireNotNull(dialog.window)
+            val list = dialog.listView
+            fun layout() {
+                DialogTestFixtures.layout(window.decorView, window.attributes.width, 760)
+                window.decorView.viewTreeObserver.dispatchOnGlobalLayout()
+            }
+            layout()
+            assertEquals(1, list.childCount)
+            assertFalse(list.adapter.isEnabled(0))
+            val loadingHeight = list.height
+            ControlledPackages.gate.countDown()
+            DialogTestFixtures.awaitAppsLoaded(dialog)
+            layout()
+            layout()
+            assertTrue(list.height > loadingHeight)
+            assertEquals(ControlledPackages.apps.size, list.childCount)
+            assertTrue(list.getChildAt(list.childCount - 1).bottom <= list.height)
+            dialog.dismiss()
+        }
+    }
+
+    @Test
     @Throws(Exception::class)
     fun realPickerOpensBeforeDiscoveryAndSelectsTheDisplayedComponent() {
         val beta: Labeled = app("org.example.b", "Beta")

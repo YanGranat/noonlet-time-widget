@@ -610,6 +610,22 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun clockRollbackReplacesAnUnusableSnapshotAtTheSameValidTime() {
+        val serverTime = time
+        val request = manual(first)
+        val client = WeatherClient { WeatherResponse(response(validTime = serverTime), serverTime) }
+        val store = store(Executor { it.run() }, client)
+        val initial = requireNotNull(store.refresh(request).join().snapshot)
+
+        time -= 60_000L
+        assertNull(store.state(request).snapshot)
+        val refreshed = store.refresh(request).join()
+        assertEquals(WeatherStatus.FRESH, refreshed.status)
+        assertEquals(initial.validAt, refreshed.snapshot?.validAt)
+        assertEquals(time, refreshed.snapshot?.fetchedAt)
+    }
+
+    @Test
     fun aLaterFetchCannotReplaceANewerValidTime() {
         var validTime = time
         var temperature = 12.5

@@ -1,6 +1,7 @@
 package app.noonlet
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Looper
@@ -251,6 +252,21 @@ class PreviewLocaleTest {
                             current.getText().toString(),
                         )
                         assertEquals(Locale("ru"), Locale.getDefault())
+
+                        settings.dateFormat = "HH:mm:ss"
+                        settings.showDate = false
+                        refresh(activity)
+                        assertFalse("A hidden seconds field must not schedule second ticks", activity.preview.seconds)
+                        settings.showDate = true
+                        refresh(activity)
+                        assertTrue("A visible seconds field must resume second ticks", activity.preview.seconds)
+                        for (action in listOf(Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
+                            now = now.plusSeconds(3600)
+                            setTime(activity, now)
+                            context.sendBroadcast(Intent(action))
+                            Shadows.shadowOf(Looper.getMainLooper()).idle()
+                            assertEquals(now.toEpochMilli(), activity.preview.renderedAt)
+                        }
                     },
                 )
         } finally {

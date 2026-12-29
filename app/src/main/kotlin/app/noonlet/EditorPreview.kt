@@ -277,7 +277,7 @@ internal class EditorPreview(
     private fun presetIndex(): Int {
         val kind = if (session.world) 1 else 0
         if (presets[kind] < 0)
-            presets[kind] = if (session.world && session.settings.cities.size > 2) 2 else 0
+            presets[kind] = WidgetSize.defaultFor(session.world, session.settings).ordinal
         return presets[kind]
     }
 
@@ -373,10 +373,7 @@ internal class EditorPreview(
         val rows = if (height >= 136) 2 else 1
         if (size.columns != columns || size.rows != rows) return null
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            hostOptions.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                ?.filter { it.width.isFinite() && it.height.isFinite() && it.width > 0 && it.height > 0 }
-                ?.minByOrNull { kotlin.math.abs(it.width - width) + kotlin.math.abs(it.height - height) }
-                ?.let { return it }
+            hostOptions.closestWidgetSize(width, height)?.let { return it }
         }
         return SizeF(width.toFloat(), height.toFloat())
     }

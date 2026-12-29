@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -80,14 +79,14 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
     private val pinRequest = WidgetPinRequest()
     private var weatherForeground: WeatherLocation.ForegroundSession? = null
     private var topResumed: Boolean = false
-    private var alarmReceiverRegistered = false
+    private var clockReceiverRegistered = false
     private var deviceAlarmObserver: AutoCloseable? = null
-    private val alarmChanged = object : BroadcastReceiver() {
+    private val clockChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED ||
-                !preview.active || isDestroyed) return
+            if (!preview.active || isDestroyed) return
             controls.refreshAlarmSamples()
-            if (!session.world && session.settings.showAlarm) preview.refresh(false)
+            if (intent.action != AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED ||
+                (!session.world && session.settings.showAlarm)) preview.refresh(false)
         }
     }
     private val pinRefresh = Runnable {
@@ -199,11 +198,9 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         } ?: false
         settingsErasureRevision = null
         preview.activate()
-        if (!alarmReceiverRegistered) {
-            val filter = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(alarmChanged, filter, RECEIVER_NOT_EXPORTED)
-            else registerReceiver(alarmChanged, filter)
-            alarmReceiverRegistered = true
+        if (!clockReceiverRegistered) {
+            observeClockChanges(clockChanged, includeAlarms = true)
+            clockReceiverRegistered = true
             deviceAlarmObserver = SystemAlarmClock.observeDevice(this) {
                 if (preview.active && !isDestroyed) {
                     controls.refreshAlarmSamples()
@@ -315,7 +312,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
 
     override fun onPause() {
         placeRemovalUndo.pause()
-        stopObservingAlarm()
+        stopObservingClock()
         weatherForeground?.close()
         weatherForeground = null
         applyChangedSettings()
@@ -331,7 +328,7 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
 
     override fun onDestroy() {
         placeRemovalUndo.close()
-        stopObservingAlarm()
+        stopObservingClock()
         weatherForeground?.close()
         weatherForeground = null
         preview.pause()
@@ -344,12 +341,12 @@ internal class MainActivity : Activity(), EditorDialogOwner, EditorHost {
         super.onDestroy()
     }
 
-    private fun stopObservingAlarm() {
+    private fun stopObservingClock() {
         deviceAlarmObserver?.close()
         deviceAlarmObserver = null
-        if (alarmReceiverRegistered) {
-            unregisterReceiver(alarmChanged)
-            alarmReceiverRegistered = false
+        if (clockReceiverRegistered) {
+            unregisterReceiver(clockChanged)
+            clockReceiverRegistered = false
         }
     }
 

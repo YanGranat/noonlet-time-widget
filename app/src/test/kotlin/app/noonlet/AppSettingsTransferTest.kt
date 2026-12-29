@@ -36,6 +36,27 @@ class AppSettingsTransferTest {
         ShadowToast.reset()
     }
 
+    class RestrictedPickerActivity : Activity() {
+        var restricted = true
+        override fun startActivityForResult(intent: Intent, requestCode: Int) {
+            if (restricted) throw SecurityException()
+            super.startActivityForResult(intent, requestCode)
+        }
+    }
+
+    @Test fun aRestrictedPickerExplainsTheFailureAndAllowsRetry() {
+        Robolectric.buildActivity(RestrictedPickerActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val transfer = AppSettingsTransfer(activity) {}
+            transfer.export()
+            assertEquals(AppLocales.text(context, R.string.settings_file_error), ShadowToast.getTextOfLatestToast())
+            activity.restricted = false
+            transfer.export()
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT, Shadows.shadowOf(activity).nextStartedActivityForResult.intent.action)
+            transfer.close()
+        }
+    }
+
     @Test fun applicationSettingsOwnTransferAndConfirmationChangesBothWidgetTypes() {
         val data = SettingsArchive.capture(context).copy(
             clock = SettingsArchive.Group(SettingsArchive.Configuration(WidgetSize.FOUR_BY_ONE,

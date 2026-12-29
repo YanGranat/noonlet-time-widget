@@ -85,10 +85,11 @@ internal class WeatherClient(private val read: (String) -> WeatherResponse = Wea
                         val longitude = place.number("longitude")
                         require(latitude.isFinite() && latitude in -90.0..90.0)
                         require(longitude.isFinite() && longitude in -180.0..180.0)
-                        val name = place.getString("name").trim()
+                        val name = (place.opt("name") as? String)?.trim().orEmpty()
                         require(name.isNotEmpty())
                         val details =
-                            listOf(place.optString("admin1"), place.optString("country"))
+                            listOf("admin1", "country")
+                                .mapNotNull { (place.opt(it) as? String)?.trim() }
                                 .filter { it.isNotBlank() && it != name }
                                 .distinct()
                         WeatherPlace(

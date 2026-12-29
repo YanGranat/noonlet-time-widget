@@ -61,6 +61,7 @@ internal object WeatherWidgetRenderer {
         val iconBottomGap: Float,
         val height: Float,
         val maxLines: Int,
+        val inlineGap: Float = 0f,
     )
 
     fun layout(
@@ -164,9 +165,12 @@ internal object WeatherWidgetRenderer {
             else minimumColumnWidth * settings.weatherIconSize / ARTWORK_REFERENCE_SIZE
         val iconBottomGap = if (inline || icon == 0) 0f
             else settings.weatherIconGap + if (width < 190f) 4f else 0f
-        val iconGap = if (inline && icon != 0) baseIcon + 6 + settings.weatherIconGap else 0f
+        val inlineIconWidth = if (inline && icon != 0) baseIcon + 6f else 0f
+        val inlineGap = if (inlineIconWidth > 0f && settings.weatherIconGap > 0)
+            minOf(settings.weatherIconGap.toFloat(), maxOf(0f, panelLimit - inlineIconWidth - textWidth(temperature)))
+        else 0f
         val fullWidth = textWidth(fullCaption)
-        val textLimit = maxOf(1f, panelLimit - iconGap)
+        val textLimit = maxOf(1f, panelLimit - inlineIconWidth - inlineGap)
         val canFitText = !inline && width >= 245f && context.resources.configuration.fontScale <= 1f
         val showCondition = !stacked && fullWidth * (if (canFitText) .88f else 1f) <= textLimit
         val caption = if (showCondition) fullCaption else temperature
@@ -203,6 +207,7 @@ internal object WeatherWidgetRenderer {
             if (inline) maxOf(captionHeight, iconSize) + 3f
             else captionHeight + iconSize + iconBottomGap,
             1,
+            inlineGap,
         )
     }
 
@@ -254,7 +259,9 @@ internal object WeatherWidgetRenderer {
         )
         if (!horizontal && Build.VERSION.SDK_INT >= 31)
             views.setFloat(R.id.weather_panel, "setTranslationY", offsetY.toFloat())
-        views.setInt(R.id.weather_caption, "setWidth", px(context, layout.width))
+        val captionInset = px(context, layout.inlineGap)
+        if (horizontal) views.setViewPadding(R.id.weather_caption, captionInset, 0, 0, 0)
+        views.setInt(R.id.weather_caption, "setWidth", px(context, layout.width) + captionInset)
         views.setInt(R.id.weather_caption, "setMaxLines", layout.maxLines)
         views.setTextViewTextSize(R.id.weather_caption, TypedValue.COMPLEX_UNIT_SP, layout.fontSize)
         views.setTextColor(R.id.weather_caption, settings.weatherColor)
@@ -314,7 +321,7 @@ internal object WeatherWidgetRenderer {
         val contentHeight = maxOf(caption.height, icon)
         val x = row.left + px(context, settings.weatherOffsetX.toFloat())
         val top = row.top + px(context, 3f + settings.weatherOffsetY)
-        val textX = x + if (icon > 0) icon + px(context, 6f) else 0
+        val textX = x + if (icon > 0) icon + px(context, 6f) + px(context, layout.inlineGap) else 0
         val paint = paint(context, typeface, layout.fontSize)
         val result = ArrayList<Rect>()
         for (line in 0 until caption.lineCount) {

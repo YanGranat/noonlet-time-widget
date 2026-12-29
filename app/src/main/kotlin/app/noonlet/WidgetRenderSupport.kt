@@ -1,14 +1,41 @@
 package app.noonlet
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Paint
 import android.os.Build
+import android.os.Bundle
+import android.os.Parcelable
+import android.util.SizeF
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.RemoteViews
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.roundToInt
+
+internal inline fun Bundle.forEachWidgetSize(accept: (SizeF) -> Unit) {
+    if (Build.VERSION.SDK_INT < 31) return
+    val hints: List<*> = getParcelableArrayList<Parcelable>(AppWidgetManager.OPTION_APPWIDGET_SIZES) ?: return
+    for (size in hints) {
+        if (size is SizeF && size.width > 0 && size.height > 0 && size.width.isFinite() && size.height.isFinite())
+            accept(size)
+    }
+}
+
+internal fun Bundle.closestWidgetSize(width: Int, height: Int): SizeF? {
+    var closest: SizeF? = null
+    var distance = Float.POSITIVE_INFINITY
+    forEachWidgetSize { size ->
+        val candidate = abs(size.width - width) + abs(size.height - height)
+        if (closest == null || candidate < distance) {
+            closest = size
+            distance = candidate
+        }
+    }
+    return closest
+}
 
 internal fun setClock(
     context: Context,

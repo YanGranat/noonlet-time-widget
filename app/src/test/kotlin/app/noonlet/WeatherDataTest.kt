@@ -258,6 +258,20 @@ class WeatherDataTest {
     }
 
     @Test
+    fun placeSearchRequiresTextNamesAndIgnoresInvalidDetails() {
+        val places = WeatherClient.parsePlaces(
+            """{"results":[
+                {"name":null,"latitude":1,"longitude":1},
+                {"name":7,"latitude":2,"longitude":2},
+                {"name":"  ","latitude":3,"longitude":3},
+                {"name":"Bay","admin1":null,"country":" Example ","latitude":4,"longitude":4},
+                {"name":"Hill","admin1":" Hill ","country":{},"latitude":5,"longitude":5}
+            ]}""",
+        )
+        assertEquals(listOf("Bay, Example", "Hill"), places.map { it.name })
+    }
+
+    @Test
     fun settlementSearchExcludesAirportsAndLandmarksWithoutDroppingUnclassifiedPlaces() {
         val places =
             WeatherClient.parsePlaces(

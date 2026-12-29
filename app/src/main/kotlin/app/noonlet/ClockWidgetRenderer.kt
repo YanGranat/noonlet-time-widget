@@ -35,7 +35,7 @@ internal object ClockWidgetRenderer {
         val dateFormat = nonEmpty(settings.dateFormat, "EEE, d MMM")
         val locale = batch.phoneLocale()
         val zone = TimeZone.getTimeZone(settings.effectiveZone())
-        val preferredTime = if (horizontal || compact) 0f else
+        val preferredTime = if (batch.weather == null || horizontal || compact) 0f else
             ClockPattern.fittingSamples(timeFormat, locale, zone).maxOfOrNull(
                 measurePaint(context, settings.timeFontWeight, settings.textSize.toFloat(), batch)::measureText)
                 ?.div(context.resources.displayMetrics.density) ?: 0f
@@ -49,9 +49,11 @@ internal object ClockWidgetRenderer {
         val detailsWidth = if (horizontal && details) maxOf(1f, clockWidth / 2 - 8) else clockWidth
         var timeSize = fitPattern(context, timeFormat, settings.timeFontWeight,
             settings.textSize.coerceIn(8, WidgetSettings.MAX_TIME_SIZE).toFloat(), timeWidth, locale, zone, batch)
-        var dateSize = fitPattern(context, dateFormat, settings.dateFontWeight,
-            settings.dateSize.coerceIn(6, WidgetSettings.MAX_DATE_SIZE).toFloat(),
-            if (sideWeather) availableWidth else detailsWidth, locale, zone, batch)
+        val requestedDateSize = settings.dateSize.coerceIn(6, WidgetSettings.MAX_DATE_SIZE).toFloat()
+        var dateSize = if (settings.showDate)
+            fitPattern(context, dateFormat, settings.dateFontWeight, requestedDateSize,
+                if (sideWeather) availableWidth else detailsWidth, locale, zone, batch)
+        else requestedDateSize
         val gap = maxOf(0, settings.timeDateGap).toFloat()
         if (sideWeather && weather != null) {
             val clearance = WeatherWidgetRenderer.primaryClearance(context, settings, weather, batch,
@@ -59,7 +61,7 @@ internal object ClockWidgetRenderer {
             if (clearance < clockWidth) timeSize = fitPattern(context, timeFormat, settings.timeFontWeight,
                 settings.textSize.toFloat(), clearance, locale, zone, batch)
         }
-        val dateWidth = if (sideWeather && weather != null) {
+        val dateWidth = if (settings.showDate && sideWeather && weather != null) {
             val clearance = WeatherWidgetRenderer.primaryClearance(context, settings, weather, batch,
                 availableWidth, availableHeight, clockWidth, timeSize, dateSize, gap)
             val textWidth = measurePaint(context, settings.dateFontWeight, dateSize, batch)
@@ -107,7 +109,8 @@ internal object ClockWidgetRenderer {
                 px(context, gap * gapRatio * scale), horizontal, compact, px(context, 8)))
         }
         var primary = primary(1f)
-        val alarmSize = fitAlarm(context, batch.alarm, settings, availableWidth, batch)
+        val alarmSize = if (batch.showAlarm) fitAlarm(context, batch.alarm, settings, availableWidth, batch)
+            else settings.alarmSize.toFloat()
         fun placement(primary: Primary) = fitAlarmPlacement(context, settings, availableWidth, availableHeight,
             primary, alarmSize, alarmGap, weather, sideWeather, clockWidth, timeFormat, dateFormat, batch)
         var alarm = if (batch.showAlarm) placement(primary) else null

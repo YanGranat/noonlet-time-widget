@@ -158,17 +158,24 @@ class WidgetIntegrationTest {
         val pending = TapActions.pending(context, 700, false, "calendar")!!
         val target = Shadows.shadowOf(pending).savedIntent
         assertEquals(WidgetTapActivity::class.java.name, target.component?.className)
-        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofDays(2))
-        val tap = System.currentTimeMillis()
-        Robolectric.buildActivity(WidgetTapActivity::class.java, target).create().use { controller ->
-            val opened = Shadows.shadowOf(controller.get()).nextStartedActivity
-            assertEquals(Intent.ACTION_VIEW, opened.action)
-            val uri = requireNotNull(opened.data)
-            assertEquals("content", uri.scheme)
-            assertEquals("com.android.calendar", uri.authority)
-            assertEquals("time", uri.pathSegments.first())
-            assertTrue(uri.lastPathSegment!!.toLong() in tap..System.currentTimeMillis())
+        assertNull(target.data)
+        fun tap(): Long {
+            val start = System.currentTimeMillis()
+            return Robolectric.buildActivity(WidgetTapActivity::class.java, target).create().use { controller ->
+                val opened = Shadows.shadowOf(controller.get()).nextStartedActivity
+                assertEquals(Intent.ACTION_VIEW, opened.action)
+                val uri = requireNotNull(opened.data)
+                assertEquals("content", uri.scheme)
+                assertEquals("com.android.calendar", uri.authority)
+                assertEquals("time", uri.pathSegments.first())
+                val timestamp = uri.lastPathSegment!!.toLong()
+                assertTrue(timestamp in start..System.currentTimeMillis())
+                timestamp
+            }
         }
+        val first = tap()
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofDays(2))
+        assertTrue("A second tap must open a later instant", tap() > first)
     }
 
     @Test

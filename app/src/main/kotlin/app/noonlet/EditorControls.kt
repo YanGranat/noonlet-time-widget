@@ -201,7 +201,7 @@ internal class EditorControls(private val host: EditorHost) {
         parent: LinearLayout,
         title: String,
         current: String,
-        formats: Array<String>,
+        presets: List<String>,
         changed: (String) -> Unit,
         phoneFormat: Boolean = true,
     ) {
@@ -216,6 +216,9 @@ internal class EditorControls(private val host: EditorHost) {
             current,
             {
                 val phoneLocale = if (phoneFormat) AppLocales.phoneLocale(host.activity) else null
+                val formats = if (section == EditorSection.DATE && phoneLocale != null)
+                    (listOf(ClockPattern.localDate(phoneLocale)) + presets).distinct()
+                else presets
                 fun samples(): Array<String> {
                     val timestamp = if (phoneFormat) System.currentTimeMillis()
                         else SystemAlarmClock.triggerTime(host.activity)

@@ -384,11 +384,8 @@ internal class WeatherStore(
                     val accepted = synchronized(lock) {
                         if (operation.epoch !== cacheEpoch) return@synchronized false
                         val current = cache[place.key]?.second
-                        val newer =
-                            current == null || snapshot.validAt > current.validAt ||
-                                snapshot.validAt == current.validAt &&
-                                    snapshot.fetchedAt >= current.fetchedAt
-                        if (newer) {
+                        if (current == null || !current.usable(snapshot.fetchedAt) ||
+                            snapshot.validAt >= current.validAt) {
                             cache[place.key] = place to snapshot
                             trim()
                         }

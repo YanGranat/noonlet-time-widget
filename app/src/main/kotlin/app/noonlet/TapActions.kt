@@ -39,15 +39,15 @@ object TapActions {
         val intent =
             if (action == "clock" || action == "calendar" || isCustomApp(action))
                 Intent(context, WidgetTapActivity::class.java)
+                    .setAction(action)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                     .putExtra("world", world)
                     .putExtra(WidgetTapActivity.ACTION, action)
             else editor(context, id, world)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val code = 31 * id + (if (world) 1 else 0) + (action?.hashCode() ?: 0)
         return PendingIntent.getActivity(
             context,
-            code,
+            id,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

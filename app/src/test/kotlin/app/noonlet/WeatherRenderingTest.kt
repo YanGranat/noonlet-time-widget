@@ -967,6 +967,34 @@ class WeatherRenderingTest {
     }
 
     @Test
+    fun inlineWeatherGapMovesTheCaptionAndKeepsTheIconFixed() {
+        val context = fixture()
+        for ((orientation, width) in listOf(
+            WidgetOrientation.HORIZONTAL to 328,
+            WidgetOrientation.VERTICAL to 125,
+        )) {
+            val settings = settings().apply {
+                this.orientation = orientation
+                weatherTextFormat = WeatherTextFormat.TEMPERATURE
+                showAlarm = true
+                showNoAlarm = true
+            }
+            val root = render(context, settings, width, 174)
+            val icon = inkBounds(root, R.id.weather_icon)
+            val caption = inkBounds(root, R.id.weather_caption)
+            for (gap in listOf(12, 24, 0)) {
+                settings.weatherIconGap = gap
+                WidgetRenderer.preview(context, -1, false, settings, width.toFloat(), 174f).reapply(context, root)
+                measure(root, width, 174)
+                val moved = inkBounds(root, R.id.weather_caption)
+                assertEquals(icon, inkBounds(root, R.id.weather_icon))
+                assertEquals(Rect(caption).apply { offset(gap, 0) }, moved)
+                assertFalse(Rect.intersects(moved, inkBounds(root, R.id.clock_alarm)))
+            }
+        }
+    }
+
+    @Test
     fun horizontalWeatherSharesDetailsWithoutTakingAThirdClockColumn() {
         for (width in listOf(167, 203, 247, 328)) {
             val context = fixture()
@@ -1449,8 +1477,14 @@ class WeatherRenderingTest {
     @Test
     fun aLargerHostKeepsTheAlarmAlignedWithThePrimaryText() {
         val context = fixture()
-        val oldAlarm = android.provider.Settings.System.getString(context.contentResolver, DeviceAlarmClock.SETTING)
-        android.provider.Settings.System.putString(context.contentResolver, DeviceAlarmClock.SETTING, "Wed 08:26")
+        val alarms = context.getSystemService(android.app.AlarmManager::class.java)
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val operation = clockAlarm(context, 32004,
+            Intent(context, UpdateReceiver::class.java).setAction("HOST_ALARM"),
+            PendingIntent.FLAG_IMMUTABLE)
+        val trigger = System.currentTimeMillis() + 3_600_000L
+        val expectedTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(trigger))
+        alarms.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(trigger, operation), operation)
         try {
             Robolectric.buildActivity(Activity::class.java).setup().visible().use { controller ->
                 val settings = settings().apply { textSize = 44; dateSize = 14; showAlarm = true; alarmOffsetY = -24 }
@@ -1460,13 +1494,18 @@ class WeatherRenderingTest {
                     .apply(context, FrameLayout(context))
                 controller.get().setContentView(root)
                 measure(root, px(context, 328), px(context, 94))
+                for (view in listOf(expected, root)) {
+                    assertEquals(View.VISIBLE, view.findViewById<View>(R.id.clock_alarm_row).visibility)
+                    assertEquals(expectedTime, view.findViewById<TextView>(R.id.clock_alarm).text.toString())
+                    assertVisibleAlarm(view)
+                }
                 assertEquals(expectedGap,
                     visualBaseline(root, R.id.clock_alarm) - visualBaseline(root, R.id.clock_date), 1f)
                 assertEquals(expected.findViewById<TextView>(R.id.clock_alarm).textSize,
                     root.findViewById<TextView>(R.id.clock_alarm).textSize, .1f)
             }
         } finally {
-            android.provider.Settings.System.putString(context.contentResolver, DeviceAlarmClock.SETTING, oldAlarm)
+            alarms.cancel(operation)
         }
     }
 

@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
@@ -43,12 +42,7 @@ internal class WidgetThumbnailView(context: Context) : FrameLayout(context) {
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150).coerceAtLeast(60)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 90).coerceAtLeast(35)
         logicalSize = SizeF(width.toFloat(), height.toFloat())
-        if (Build.VERSION.SDK_INT >= 31) {
-            options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                ?.filter { it.width.isFinite() && it.height.isFinite() && it.width > 0 && it.height > 0 }
-                ?.minByOrNull { kotlin.math.abs(it.width - width) + kotlin.math.abs(it.height - height) }
-                ?.let { logicalSize = it }
-        }
+        options.closestWidgetSize(width, height)?.let { logicalSize = it }
         val dimensionScale = minOf(1f, 1024f / logicalSize.width, 1024f / logicalSize.height,
             512f / kotlin.math.sqrt(logicalSize.width * logicalSize.height))
         logicalSize = SizeF(maxOf(1f, logicalSize.width * dimensionScale),

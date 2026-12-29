@@ -66,6 +66,45 @@ class PreviewHostParityTest {
         verify(400)
     }
 
+    @Test
+    @Config(sdk = [34, 36])
+    fun mixedLauncherHintsKeepTheSameUsableSizeAcrossSurfaces() {
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val info = android.appwidget.AppWidgetProviderInfo().apply {
+            provider = android.content.ComponentName(context, WideClockWidgetProvider::class.java)
+            initialLayout = R.layout.clock_widget
+        }
+        val id = 5191
+        Shadows.shadowOf(manager).addInstalledProvider(info)
+        Shadows.shadowOf(manager).addBoundWidget(id, info)
+        manager.updateAppWidgetOptions(id, android.os.Bundle().apply {
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 304)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 96)
+            putParcelableArrayList(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                arrayListOf<android.os.Parcelable?>(null, android.os.Bundle(), android.util.SizeF(-1f, 87f),
+                    android.util.SizeF(490f, 67f), android.util.SizeF(310f, 90f)))
+        })
+        WidgetSettingsStore.save(context, id, false, WidgetSettings())
+        val request = EditorIntents.edit(context, id, false)
+        Robolectric.buildActivity(MainActivity::class.java, request).setup().visible().use { controller ->
+            val activity = controller.get()
+            val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            layout(root, 400, 850)
+            val editor = root.findViewWithTag<WidgetPreviewStage>("preview-stage").getWidgetContent()!!
+            assertEquals(310, editor.width)
+            assertEquals(90, editor.height)
+            val thumbnail = WidgetThumbnailView(activity)
+            activity.findViewById<ViewGroup>(android.R.id.content).addView(thumbnail)
+            thumbnail.bind(id, false)
+            thumbnail.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(850, View.MeasureSpec.AT_MOST))
+            assertEquals(editor.width, thumbnail.getChildAt(0).measuredWidth)
+            assertEquals(editor.height, thumbnail.getChildAt(0).measuredHeight)
+            val views = WidgetRenderer.clock(activity, id)
+            assertNotNull(views.apply(activity, FrameLayout(activity)))
+        }
+    }
+
     @Test fun aPlacedWidgetUsesItsLauncherDimensionsInsteadOfTheNominalGrid() {
         val manager = android.appwidget.AppWidgetManager.getInstance(context)
         val info = android.appwidget.AppWidgetProviderInfo().apply {

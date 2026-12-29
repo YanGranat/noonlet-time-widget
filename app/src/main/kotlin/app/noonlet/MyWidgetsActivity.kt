@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 
-internal class MyWidgetsActivity : AppScreenActivity() {
+internal class MyWidgetsActivity : WidgetGalleryActivity() {
     override val titleResource = R.string.my_widgets
     override val scrollContent = false
     private data class Item(val id: Int, val world: Boolean, val number: Int,

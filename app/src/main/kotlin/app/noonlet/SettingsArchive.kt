@@ -14,6 +14,7 @@ import org.json.JSONTokener
 
 internal object SettingsArchive {
     const val MAX_BYTES = 256 * 1024
+    private const val MAX_WIDGETS_PER_TYPE = 64
     data class Configuration(val size: WidgetSize, val settings: WidgetSettings, val binding: String? = null)
     data class Group(val draft: Configuration, val widgets: List<Configuration>)
     data class Contents(val language: String, val theme: ThemeMode, val unit: TemperatureUnit,
@@ -23,11 +24,13 @@ internal object SettingsArchive {
         val editor = EditorPreferences(context)
         val imported = ImportedWidgetConfigurations.all(context)
         fun group(world: Boolean): Group {
-            val preset = editor.previewSize(world, WidgetSize.entries.size).coerceAtLeast(0)
+            val draft = WidgetSettingsStore.loadUnplaced(context, world)
+            val preset = WidgetSize.entries.getOrNull(editor.previewSize(world, WidgetSize.entries.size))
+                ?: WidgetSize.defaultFor(world, draft)
             val ids = WidgetInstances.manageableIds(context, BaseWidgetProvider.boundIds(context, world), world)
             val placed = ids.map { Configuration(widgetSize(context, it, world), WidgetSettingsStore.load(context, it, world),
                 WidgetSettingsStore.identity(context, it, world)) }
-            return Group(Configuration(WidgetSize.entries[preset], WidgetSettingsStore.loadUnplaced(context, world)),
+            return Group(Configuration(preset, draft),
                 placed + imported.filter { it.world == world }.map { it.configuration })
         }
         val preferences = AppPreferences(context)
@@ -49,8 +52,11 @@ internal object SettingsArchive {
     }
 
     fun encode(contents: Contents): String {
-        fun group(value: Group) = JSONObject().put("draft", configurationJson(value.draft))
-            .put("widgets", JSONArray(value.widgets.map(::configurationJson)))
+        fun group(value: Group): JSONObject {
+            require(value.widgets.size <= MAX_WIDGETS_PER_TYPE)
+            return JSONObject().put("draft", configurationJson(value.draft))
+                .put("widgets", JSONArray(value.widgets.map(::configurationJson)))
+        }
         val text = JSONObject().put("format", "noonlet.settings").put("version", 1)
             .put("application", JSONObject().put("language", contents.language).put("theme", contents.theme.key)
                 .put("temperatureUnit", contents.unit.key).put("worldTab", contents.worldTab))
@@ -65,6 +71,7 @@ internal object SettingsArchive {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
+            if (count == 0) throw IOException("Settings stream stalled")
             if (output.size() + count > MAX_BYTES) throw IOException("Settings file is too large")
             output.write(buffer, 0, count)
         }
@@ -89,7 +96,7 @@ internal object SettingsArchive {
         fun group(key: String, world: Boolean): Group {
             val value = root.getJSONObject(key)
             val items = value.getJSONArray("widgets")
-            require(items.length() <= 64)
+            require(items.length() <= MAX_WIDGETS_PER_TYPE)
             val widgets = (0 until items.length()).map { decodeConfiguration(items.getJSONObject(it), world) }
             val bindings = widgets.mapNotNull { it.binding }
             require(bindings.distinct().size == bindings.size)

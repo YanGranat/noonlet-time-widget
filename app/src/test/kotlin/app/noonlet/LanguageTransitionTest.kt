@@ -290,6 +290,27 @@ class LanguageTransitionTest {
     }
 
     @Test
+    fun dateChoicesFollowPhoneLocaleWithoutRebuildingTheEditor() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().visible().use { controller ->
+            val activity = controller.get()
+            val root = layout(activity)
+            WidgetTestViews.reveal(root, "date")
+            val savedPattern = activity.session.settings.dateFormat
+            val original = ClockPattern.localDate(AppLocales.phoneLocale(activity))
+            systemLocale("ja-JP")
+            activity.onConfigurationChanged(Configuration(activity.resources.configuration))
+            assertSame(root, layout(activity))
+            val expected = ClockPattern.localDate(Locale.JAPAN)
+            assertNotEquals(original, expected)
+            EditorTestInteractions.tap(activity, "Date format")
+            val dialog = DialogTestFixtures.latest()
+            assertEquals(expected, dialog.listView.adapter.getItem(0).toString().substringBefore("   ·"))
+            dialog.dismiss()
+            assertEquals(savedPattern, activity.session.settings.dateFormat)
+        }
+    }
+
+    @Test
     fun regionalPhoneChangesRefreshDatesWithoutRebuildingTheSupportedLanguageEditor() {
         systemLocale("de-DE")
         AppLocales.setLanguage(context, "system")

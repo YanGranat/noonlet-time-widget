@@ -107,24 +107,23 @@ class WeatherEditorTest {
 
     @Test
     fun manualWeatherActivationDoesNotRequestDeviceLocation() {
-        val place = WeatherPlace("Oslo", 59913900, 10752200)
-        WidgetSettingsStore.saveUnplaced(context, false, WidgetSettings().apply {
-            weatherUseDevice = false
-            weatherPlace = place.encode()
-        })
-        Robolectric.buildActivity(MainActivity::class.java).setup().visible().use { controller ->
-            val activity = controller.get()
-            val root = layout(activity)
-            root.findViewWithTag<View>("section-toggle:weather").performClick()
-            switches(root.findViewWithTag("section-content:weather")).single().isChecked = true
-            val dialog = requireNotNull(ShadowAlertDialog.getLatestAlertDialog())
-            dialog.window!!.decorView.findViewWithTag<View>("weather-location-selected").performClick()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-            assertFalse(dialog.isShowing)
-            assertSame(dialog, ShadowAlertDialog.getLatestAlertDialog())
-            assertTrue(activity.session.settings.weatherEnabled)
-            assertFalse(activity.session.settings.weatherUseDevice)
-            assertEquals(place, WeatherPlace.decode(activity.session.settings.weatherPlace))
+        ManualRefreshFixture(enabled = false).use { fixture ->
+            Robolectric.buildActivity(MainActivity::class.java).setup().visible().use { controller ->
+                val activity = controller.get()
+                val root = layout(activity)
+                root.findViewWithTag<View>("section-toggle:weather").performClick()
+                switches(root.findViewWithTag("section-content:weather")).single().isChecked = true
+                val dialog = requireNotNull(ShadowAlertDialog.getLatestAlertDialog())
+                dialog.window!!.decorView.findViewWithTag<View>("weather-location-selected").performClick()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                assertFalse(dialog.isShowing)
+                assertSame(dialog, ShadowAlertDialog.getLatestAlertDialog())
+                val request = WeatherRequest.capture(activity.session.settings)
+                assertEquals(fixture.request.copy(enabled = true), request)
+                fixture.runRequest()
+                assertEquals(WeatherStatus.FRESH, fixture.store.state(request).status)
+                assertEquals(0, fixture.locationRequests)
+            }
         }
     }
 
@@ -728,14 +727,16 @@ class WeatherEditorTest {
         }
     }
 
-    private inner class ManualRefreshFixture : java.io.Closeable {
+    private inner class ManualRefreshFixture(enabled: Boolean = true) : java.io.Closeable {
         private val previous = WeatherRepository.store
         private val work = ArrayDeque<Runnable>()
         var fail = false
         var currentTime = System.currentTimeMillis()
+        var locationRequests = 0
+            private set
         val pendingWork get() = work.size
         val settings = WidgetSettings().apply {
-            weatherEnabled = true
+            weatherEnabled = enabled
             weatherUseDevice = false
             weatherPlace = WeatherPlace("North Bay", 31_234_567, -71_234_567).encode()
         }
@@ -745,6 +746,10 @@ class WeatherEditorTest {
             java.util.concurrent.Executor { work.add(it) },
             weatherClient { if (fail) throw java.io.IOException("Unavailable") else weatherResponse(currentTime) },
             now = { currentTime },
+            locate = {
+                locationRequests++
+                java.util.concurrent.CompletableFuture.completedFuture(requireNotNull(request.place))
+            },
             cachedLocation = { null },
             permission = { true },
             changed = { WeatherRepository.notifyChanged() },
