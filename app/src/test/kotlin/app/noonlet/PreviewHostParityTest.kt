@@ -105,6 +105,35 @@ class PreviewHostParityTest {
         }
     }
 
+    @Test fun initialWorldClockPreviewUsesTheBoundSizeOnlyForTheMatchingPreset() {
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val info = android.appwidget.AppWidgetProviderInfo().apply {
+            provider = android.content.ComponentName(context, WorldWidgetProvider::class.java)
+            initialLayout = R.layout.world_widget
+        }
+        val id = 5192
+        Shadows.shadowOf(manager).addInstalledProvider(info)
+        Shadows.shadowOf(manager).addBoundWidget(id, info)
+        manager.updateAppWidgetOptions(id, android.os.Bundle().apply {
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 124)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 92)
+        })
+        val request = android.content.Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        Robolectric.buildActivity(MainActivity::class.java, request).setup().visible().use { controller ->
+            val activity = controller.get()
+            val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            layout(root, 400, 850)
+            val stage = root.findViewWithTag<WidgetPreviewStage>("preview-stage")
+            assertEquals(124, stage.getWidgetContent()!!.width)
+            assertEquals(92, stage.getWidgetContent()!!.height)
+            root.findViewWithTag<View>("preview-size:${WidgetSize.FOUR_BY_ONE.ordinal}").performClick()
+            layout(root, 400, 850)
+            org.junit.Assert.assertTrue(stage.getWidgetContent()!!.width > 245)
+            org.junit.Assert.assertFalse(WidgetSettingsStore.hasOwnSettings(context, id, true))
+        }
+    }
+
     @Test fun aPlacedWidgetUsesItsLauncherDimensionsInsteadOfTheNominalGrid() {
         val manager = android.appwidget.AppWidgetManager.getInstance(context)
         val info = android.appwidget.AppWidgetProviderInfo().apply {

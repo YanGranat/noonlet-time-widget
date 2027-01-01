@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import org.junit.Assert.*
 import org.junit.Before
@@ -32,13 +33,49 @@ class WeatherRefreshSchedulerTest {
 
     @Test
     fun freshWeatherAvoidsInitialWorkWhileMissingPeriodicWorkIsRecreated() {
+        withFreshWeather { app, _ ->
+            WeatherRefreshScheduler.reconcile(app)
+            assertNotNull(scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB))
+            assertNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+            scheduler.cancel(WeatherRefreshScheduler.PERIODIC_JOB)
+            WeatherRefreshScheduler.reconcile(app)
+            assertNotNull(scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB))
+            assertNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+        }
+    }
+
+    @Test
+    fun clockChangesRecheckWeatherWithoutRestartingPendingWork() {
+        withFreshWeather { app, advance ->
+            WeatherRefreshScheduler.reconcile(app)
+            val periodic = scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB)
+            fun timeChanged() = UpdateReceiver().onReceive(app, Intent(Intent.ACTION_TIME_CHANGED))
+
+            advance(60_000L)
+            timeChanged()
+            assertNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+            advance(-120_000L)
+            timeChanged()
+            val refresh = scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB)
+            assertNotNull(refresh)
+            timeChanged()
+            assertSame(refresh, scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+            assertSame(periodic, scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB))
+            scheduler.cancel(WeatherRefreshScheduler.IMMEDIATE_JOB)
+            advance(WeatherSnapshot.REFRESH_INTERVAL + 60_000L)
+            timeChanged()
+            assertNotNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+        }
+    }
+
+    private fun withFreshWeather(check: (Context, (Long) -> Unit) -> Unit) {
         val previous = WeatherRepository.store
         val directory = java.io.File(context.cacheDir, "scheduler-${java.util.UUID.randomUUID()}").apply { mkdirs() }
         val isolated = object : android.content.ContextWrapper(context) {
             override fun getApplicationContext(): Context = this
             override fun getNoBackupFilesDir(): java.io.File = directory
         }
-        val time = 1_870_000_000_000L
+        var time = 1_870_000_000_000L
         val settings = enabled()
         var calls = 0
         val store = WeatherStore(isolated, java.util.concurrent.Executor { it.run() }, weatherClient {
@@ -52,13 +89,7 @@ class WeatherRefreshSchedulerTest {
             bind(31, false)
             WidgetSettingsStore.save(isolated, 31, false, settings)
             assertEquals(WeatherStatus.FRESH, store.refresh(WeatherRequest.capture(settings)).get().status)
-            WeatherRefreshScheduler.reconcile(isolated)
-            assertNotNull(scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB))
-            assertNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
-            scheduler.cancel(WeatherRefreshScheduler.PERIODIC_JOB)
-            WeatherRefreshScheduler.reconcile(isolated)
-            assertNotNull(scheduler.getPendingJob(WeatherRefreshScheduler.PERIODIC_JOB))
-            assertNull(scheduler.getPendingJob(WeatherRefreshScheduler.IMMEDIATE_JOB))
+            check(isolated) { time += it }
             assertEquals(1, calls)
         } finally {
             WeatherRepository.store = previous

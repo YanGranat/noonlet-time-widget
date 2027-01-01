@@ -360,7 +360,7 @@ internal class EditorPreview(
 
     private fun nativeSize(size: WidgetSize): SizeF? {
         val id = session.target.id
-        if (id <= 0 || session.initialConfiguration) return null
+        if (id <= 0) return null
         if (id != measuredTarget || session.world != measuredWorld) {
             hostOptions = AppWidgetManager.getInstance(activity).getAppWidgetOptions(id)
             measuredTarget = id

@@ -36,7 +36,7 @@ object WeatherRefreshScheduler {
     }
 
     @Synchronized
-    fun reconcile(context: Context) {
+    fun reconcile(context: Context, timeChanged: Boolean = false) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         val settings = configurations(context)
         if (settings.isEmpty()) {
@@ -66,7 +66,9 @@ object WeatherRefreshScheduler {
                     .build(),
             )
         }
-        if (missing || current != signature) {
+        // A clock correction can invalidate a forecast without changing any widget settings.
+        val recheck = timeChanged && scheduler.getPendingJob(IMMEDIATE_JOB) == null
+        if (missing || current != signature || recheck) {
             signature = current
             if (settings.any { WeatherRepository.state(context, it.second).status != WeatherStatus.FRESH }) {
                 val delay = WeatherRepository.retryDelay(context)

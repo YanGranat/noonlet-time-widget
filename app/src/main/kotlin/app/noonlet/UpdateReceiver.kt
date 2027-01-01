@@ -10,7 +10,7 @@ class UpdateReceiver : BroadcastReceiver() {
         val action = intent?.action ?: return
         if (action in SYSTEM_ACTIONS) {
             updateWidgets(context, action == Intent.ACTION_LOCALE_CHANGED)
-            WeatherRefreshScheduler.reconcile(context)
+            WeatherRefreshScheduler.reconcile(context, timeChanged = action == Intent.ACTION_TIME_CHANGED)
             AlarmRefreshScheduler.reconcile(context)
         }
     }
